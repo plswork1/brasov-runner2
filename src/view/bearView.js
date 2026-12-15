@@ -118,7 +118,9 @@ export class BearView {
       leg.position.set(x, 0.95, z);
       leg.add(mesh(cyl(0.3, 0.24, 1.0), fur, 0, -0.45, 0));
       leg.add(mesh(sph(0.3, 8, 6), furDark, 0, -0.95, -0.05)); // paw
-      leg.add(mesh(clawGeo(), mat(0xefe6cf), 0, -0.95, -0.05));
+      const claws = mesh(clawGeo(), mat(0xefe6cf), 0, -0.95, -0.05);
+      claws.userData.noShadow = true; // (too small to matter in the shadow pass)
+      leg.add(claws);
       this.rig.add(leg);
       this.legs.push(leg);
     }
@@ -151,7 +153,7 @@ export class BearView {
     for (const [k, m] of Object.entries(this.furMats)) m.color.setHex(spec.colors[k] ?? BEAR_BASE[k]);
     const anchors = { rig: this.rig, head: this.head, rider: this.rider, riderHead: this.riderHead };
     this.extras = this.kit.compact(spec.build ? spec.build(this.kit, anchors) : []);
-    for (const o of this.extras) o.traverse((x) => (x.castShadow = this.castShadows));
+    for (const o of this.extras) o.traverse((x) => (x.castShadow = this.castShadows && !o.userData.dynamic)); // (small moving parts: no shadow)
     this.skinId = spec.id;
   }
 
@@ -233,6 +235,7 @@ export class BearView {
       const claws = mesh(clawGeo(), mat(0xefe6cf), 0, -0.68, 0, 0, 0);
       claws.rotation.x = 1.2; // pointing down past the paw
       claws.scale.setScalar(0.6);
+      claws.userData.noShadow = true;
       arm.add(claws);
       rider.add(arm);
       this.riderArms.push(arm);
@@ -249,6 +252,7 @@ export class BearView {
       leg.add(paw);
       const claws = mesh(clawGeo(), mat(0xefe6cf), 0, 0.02, 0.04);
       claws.scale.set(0.65, 0.9, 0.55);
+      claws.userData.noShadow = true;
       paw.add(claws);
       leg.userData = { limb, paw };
       rider.add(leg);

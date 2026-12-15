@@ -299,6 +299,7 @@ export class PlayerView {
       brows.add(b);
     }
     compactModel(brows);
+    brows.traverse((o) => (o.userData.noShadow = true));
     this.brows = brows;
     head.add(cap, visor, hair, eyes, face, brows);
     this.head = head;
@@ -436,7 +437,8 @@ export class PlayerView {
     // (each list is merged per material: a skin adds a handful of draw calls, not dozens)
     const pack = (list) => this.kit.compact(list ?? []);
     this.extras = { always: pack(built.always), winter: pack(built.winter), summer: pack(built.summer), noJet: pack(built.noJet) };
-    for (const list of Object.values(this.extras)) for (const o of list) o.traverse((x) => (x.castShadow = this.castShadows));
+    // (small moving parts cast no shadow: one draw call less each in the shadow pass)
+    for (const list of Object.values(this.extras)) for (const o of list) o.traverse((x) => (x.castShadow = this.castShadows && !o.userData.dynamic));
     this.skin = spec;
     this.skinId = spec.id;
     this._applyOutfit();
