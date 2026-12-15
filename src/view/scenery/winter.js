@@ -313,7 +313,7 @@ export class WinterScenery extends Scenery {
     const B = this.backdrop;
     B.add(mountainRange({ z: -215, n: 9, h: [55, 85], rad: [55, 85], seed: 21, color: 0xc6d8ec, cap: 0xf7fbff, haze: HAZE, hazeK: 0.35 }));
     B.add(mountainRange({ z: -185, n: 8, h: [38, 62], rad: [40, 62], seed: 22, color: 0xa6bfdb, cap: 0xf4f9ff, haze: HAZE, hazeK: 0.3, keepOpen: 40 }));
-    B.add(buildTampa({ x: 34, z: -160, winter: true, haze: HAZE, hazeK: 0.16, scale: 0.9 }));
+    B.add(buildTampa({ x: 26, z: -160, winter: true, haze: HAZE, hazeK: 0.16, scale: 0.9, tall: 1.25, letters: 1.05 }));
     const fac = buildFaculty(HAZE);
     fac.position.set(-44, 0, -150);
     fac.rotation.y = 0.35;

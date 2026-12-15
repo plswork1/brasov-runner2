@@ -238,95 +238,9 @@ export function benchGeometry(wood = 0x9a6a3c, metal = 0x2c3038) {
   return merged(p);
 }
 
-// --- Tâmpa with the BRAȘOV sign -----------------------------------------------------------------
+// --- Tâmpa with the BRAȘOV sign: see tampa.js -------------------------------------------------------
 
-const letterCache = new Map();
-function letterTexture(ch) {
-  if (letterCache.has(ch)) return letterCache.get(ch);
-  const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 160;
-  const g = c.getContext('2d');
-  g.font = '900 150px "Arial Black", Arial, Helvetica, sans-serif';
-  g.textAlign = 'center';
-  g.textBaseline = 'alphabetic';
-  g.lineWidth = 8;
-  g.strokeStyle = 'rgba(40,50,60,0.55)';
-  g.strokeText(ch, 64, ch === 'Ș' ? 120 : 140);
-  g.fillStyle = '#ffffff';
-  g.fillText(ch, 64, ch === 'Ș' ? 120 : 140);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  letterCache.set(ch, t);
-  return t;
-}
-
-/**
- * Mount Tâmpa: a long, steep, forested ridge with the white BRAȘOV letters on its face (like the
- * real sign above the old town). Far away, so it is drawn without fog and tinted toward `haze`.
- * @param o {x, z, winter, haze, hazeK, scale, tall (vertical stretch), letters (sign size)}
- */
-export function buildTampa({ x = 0, z = -150, winter = false, haze = 0xd7e7f6, hazeK = 0.35, scale = 1, tall = 1, letters = 1 } = {}) {
-  const g = new THREE.Group();
-  const a = 62 * scale;
-  const b = 40 * scale * tall;
-  const c = 30 * scale;
-  const cy = -8 * scale;
-  const geom = new THREE.SphereGeometry(1, 56, 28, 0, TAU, 0, Math.PI / 2);
-  const pos = geom.attributes.position;
-  const col = new Float32Array(pos.count * 3);
-  const r = rand(77);
-  const cc = new THREE.Color();
-  const greens = winter ? [0x24463a, 0x2c5244, 0x335c4c, 0x2a4c40] : [0x2f5a2a, 0x3b6b31, 0x467a37, 0x335f2d];
-  for (let i = 0; i < pos.count; i++) {
-    const vx = pos.getX(i);
-    const vy = pos.getY(i);
-    const vz = pos.getZ(i);
-    // a ridge: steeper toward the front, with bumpy "tree crowns" all over
-    const bump = 1 + (r() - 0.5) * 0.025 + Math.sin(vx * 11) * Math.cos(vz * 9) * 0.015;
-    pos.setXYZ(i, vx * a * bump, vy * b * bump * (1 - 0.18 * Math.abs(vx)), vz * c * bump);
-    let hex = greens[(r() * greens.length) | 0];
-    if (winter && r() < 0.12 + vy * 0.3) hex = r() < 0.5 ? 0xdfe8f2 : 0xc9d7e6; // snow on the trees
-    if (!winter && vy > 0.86) hex = 0x55804a; // the bald top
-    cc.set(tint(hex, haze, hazeK));
-    col.set([cc.r, cc.g, cc.b], i * 3);
-  }
-  geom.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  geom.computeVertexNormals();
-  const hill = new THREE.Mesh(geom, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false }));
-  hill.position.set(0, cy, 0);
-  g.add(hill);
-
-  // Letters on the north face, a little below the top, each turned to the surface normal
-  const word = ['B', 'R', 'A', 'Ș', 'O', 'V'];
-  const yRel = 0.68; // height on the hill (0..1)
-  const lw = 7.2 * scale * letters;
-  const n = new THREE.Vector3();
-  word.forEach((ch, i) => {
-    const lx = (i - (word.length - 1) / 2) * lw * 1.12 + a * 0.06;
-    const ux = lx / a;
-    const uy = yRel;
-    const uz = Math.sqrt(Math.max(0.02, 1 - ux * ux - uy * uy));
-    const y = cy + uy * b * (1 - 0.18 * Math.abs(ux));
-    const p = new THREE.Vector3(lx, y, uz * c);
-    n.set(ux / a, uy / b, uz / c).normalize();
-    p.addScaledVector(n, 1.6 * scale);
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(lw, lw * 1.25),
-      new THREE.MeshBasicMaterial({ map: letterTexture(ch), transparent: true, fog: false, color: tint(0xffffff, haze, hazeK * 0.4), depthWrite: false }),
-    );
-    m.position.copy(p);
-    m.lookAt(p.clone().add(n.clone().setY(n.y * 0.35).normalize()));
-    m.renderOrder = 2;
-    g.add(m);
-    // the metal frame legs under each letter
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.4 * scale, lw * 0.5, 0.4 * scale), new THREE.MeshBasicMaterial({ color: tint(0x6c7480, haze, hazeK), fog: false }));
-    leg.position.copy(p).add(new THREE.Vector3(0, -lw * 0.75, -0.8 * scale));
-    g.add(leg);
-  });
-  g.position.set(x, 0, z);
-  return g;
-}
+export { buildTampa } from './tampa.js';
 
 /** A range of distant mountains (cones), drawn without fog and tinted toward the haze color. */
 export function mountainRange({ z, n, h, rad, seed, color, cap = null, haze, hazeK = 0.45, keepOpen = 0, spread = 460 }) {
