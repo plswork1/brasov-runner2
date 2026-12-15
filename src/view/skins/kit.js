@@ -17,6 +17,7 @@ export class SkinKit {
   constructor() {
     this.geos = new Map();
     this.mats = new Map();
+    this.dyn = []; // groups made by swing(): animated by animate()
     this.disposed = false;
   }
 
@@ -110,6 +111,73 @@ export class SkinKit {
     return out;
   }
 
+  /**
+   * A small part that moves on its own (scarf end, pompom, hood strings, ears, tail...): a group
+   * flagged `userData.dynamic` hung on `anchor` at (x, y, z), holding `meshes` (already positioned
+   * relative to the pivot; merged per material inside the group). `animate()` turns it on a damped
+   * spring driven by the view's motion state, so it lags, swings with the run cycle and bounces on
+   * landings. Options (all optional):
+   *   axis 'x' | 'y' | 'z' (default 'x'), base (rest angle), amp (run-cycle swing), mult (cycles per
+   *   run cycle, default 1), phase, drag (extra angle at full speed), lean (x the lean angle),
+   *   lift (x vertical speed), jolt (x squash), k (spring stiffness, default 90), damp (ratio, 0.3),
+   *   orbit (rad/s: turns around y at that rate instead, e.g. a fly around the head).
+   */
+  swing(anchor, list, x, y, z, opts, ...meshes) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.userData.dynamic = true;
+    g.userData.sway = {
+      axis: opts.axis ?? 'x',
+      base: opts.base ?? 0,
+      amp: opts.amp ?? 0,
+      mult: opts.mult ?? 1,
+      phase: opts.phase ?? 0,
+      drag: opts.drag ?? 0,
+      lean: opts.lean ?? 0,
+      lift: opts.lift ?? 0,
+      jolt: opts.jolt ?? 0,
+      k: opts.k ?? 90,
+      damp: opts.damp ?? 0.3,
+      orbit: opts.orbit ?? 0,
+      a: opts.base ?? 0,
+      v: 0,
+    };
+    g.rotation[g.userData.sway.axis] = g.userData.sway.a;
+    for (const m of meshes) g.add(m);
+    this.compact(meshes);
+    anchor.add(g);
+    list.push(g);
+    this.dyn.push(g);
+    return g;
+  }
+
+  /**
+   * Move the swing() parts. `m` is the view's motion state, reused every frame (no allocation):
+   * {t (s), run (run / pedal cycle, rad), lean (rad), vy (vertical speed), speedK (0..1), squash}.
+   */
+  animate(m, dt) {
+    if (!(dt > 0)) return;
+    const h = Math.min(dt, 1 / 30);
+    for (let i = 0; i < this.dyn.length; i++) {
+      const g = this.dyn[i];
+      const s = g.userData.sway;
+      if (s.orbit) {
+        g.rotation.y = m.t * s.orbit + s.phase;
+        g.rotation.z = Math.sin(m.t * s.orbit * 1.7) * 0.25;
+        continue;
+      }
+      const target = s.base + s.amp * Math.sin(m.run * s.mult + s.phase) + s.drag * m.speedK + s.lean * m.lean + s.lift * m.vy + s.jolt * m.squash;
+      const d = 2 * Math.sqrt(s.k) * s.damp;
+      for (let k = 0; k < 2; k++) {
+        s.v += ((target - s.a) * s.k - s.v * d) * (h / 2);
+        s.a += s.v * (h / 2);
+      }
+      if (s.a > 1.6) s.a = 1.6;
+      else if (s.a < -1.6) s.a = -1.6;
+      g.rotation[s.axis] = s.a;
+    }
+  }
+
   /** Free every geometry and material of this skin. Safe to call twice. */
   dispose() {
     if (this.disposed) return;
@@ -120,5 +188,6 @@ export class SkinKit {
     SkinKit.live.materials -= this.mats.size;
     this.geos.clear();
     this.mats.clear();
+    this.dyn.length = 0;
   }
 }

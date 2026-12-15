@@ -1,0 +1,431 @@
+/* ================================================================================================
+   v3.4 Garderobă showcase (wardrobe). Same order as before (tabs, ride chips, cards, info + button),
+   restyled: big character in the free part of the screen (the 3D game behind), portrait tiles with
+   a colour per rarity, an info block with a heavy title and a strong action button.
+   Everything is scoped to #screen-wardrobe; the theme tokens come from :root in style.css.
+   ================================================================================================ */
+#screen-wardrobe {
+  --ward-base-1: #6f93c4;
+  --ward-base-2: #2f5590;
+  --ward-common-1: #4fdcae;
+  --ward-common-2: #158270;
+  --ward-rare-1: var(--ui-sky-1);
+  --ward-rare-2: #1b5cc4;
+  --ward-epic-1: var(--ui-premium-1);
+  --ward-epic-2: var(--ui-premium-2);
+  --ward-legend-1: var(--ui-gold-1);
+  --ward-legend-2: #e47a10;
+}
+
+/* a soft floor-glow under the model and a vignette at the top, so the 3D reads as a stage */
+#screen-wardrobe::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 28% at 50% 50%, rgba(73, 208, 255, 0.16), transparent 70%),
+    linear-gradient(180deg, rgba(7, 26, 54, 0.38) 0%, transparent 16%);
+}
+
+#screen-wardrobe .panel.sheet {
+  position: relative;
+  max-height: 56%;
+  padding: 10px 12px calc(var(--safe-bottom) + 12px);
+  gap: 0;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-edge);
+  border-bottom: 0;
+  border-radius: 26px 26px 0 0;
+  box-shadow: 0 -10px 34px rgba(0, 10, 40, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+/* grab handle of the sheet */
+#screen-wardrobe .panel.sheet::before {
+  content: '';
+  display: block;
+  width: 44px;
+  height: 4px;
+  margin: -2px auto 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.28);
+}
+#screen-wardrobe .sub-head {
+  margin-bottom: 6px;
+}
+#screen-wardrobe .sub-head .panel-title {
+  font-family: var(--ui-font);
+  font-size: 20px;
+  letter-spacing: 0.02em;
+  text-shadow: var(--ui-text-shadow);
+}
+#screen-wardrobe .tabs {
+  background: rgba(3, 16, 40, 0.45);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+#screen-wardrobe .tab {
+  padding: 7px 4px;
+  transition: background 0.18s, transform 0.18s;
+}
+#screen-wardrobe .tab.on {
+  background: linear-gradient(var(--ui-sky-1), var(--ui-sky-2));
+  box-shadow: 0 2px 0 var(--ui-sky-edge), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  text-shadow: var(--ui-text-shadow);
+}
+
+/* ride / mode chips: one compact row (scrolls sideways if it does not fit) */
+#screen-wardrobe .chip-row {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  overflow-x: auto;
+  touch-action: pan-x;
+  scrollbar-width: none;
+  margin: 7px 0 0;
+  padding: 1px 2px 3px;
+}
+#screen-wardrobe .chip-row::-webkit-scrollbar {
+  display: none;
+}
+#screen-wardrobe .chip-row .level-chip {
+  flex: none;
+  padding: 5px 10px;
+  font-size: 11.5px;
+}
+#screen-wardrobe .chip-row .level-chip:first-child {
+  margin-left: auto;
+}
+#screen-wardrobe .chip-row .level-chip:last-child {
+  margin-right: auto;
+}
+
+/* ---- cards: portrait tiles -------------------------------------------------------------------- */
+#screen-wardrobe .card-list {
+  gap: 9px;
+  padding: 12px 4px 8px;
+  scrollbar-width: none;
+}
+#screen-wardrobe .card-list::-webkit-scrollbar {
+  display: none;
+}
+#screen-wardrobe .card {
+  --t1: var(--ward-base-1);
+  --t2: var(--ward-base-2);
+  position: relative;
+  flex: 0 0 86px;
+  height: 118px;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  justify-items: center;
+  gap: 0;
+  padding: 0 0 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 50% 34%, rgba(255, 255, 255, 0.35), transparent 55%),
+    linear-gradient(170deg, var(--t1) 0%, var(--t2) 78%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.28), 0 4px 0 rgba(0, 12, 40, 0.45);
+  transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.2s;
+}
+#screen-wardrobe .card.tier-common { --t1: var(--ward-common-1); --t2: var(--ward-common-2); }
+#screen-wardrobe .card.tier-rare { --t1: var(--ward-rare-1); --t2: var(--ward-rare-2); }
+#screen-wardrobe .card.tier-epic { --t1: var(--ward-epic-1); --t2: var(--ward-epic-2); }
+#screen-wardrobe .card.tier-legend { --t1: var(--ward-legend-1); --t2: var(--ward-legend-2); }
+
+#screen-wardrobe .card-art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 0;
+  padding-top: 6px;
+}
+#screen-wardrobe .card-art .ward-svg {
+  width: 60px;
+  height: 60px;
+  filter: drop-shadow(0 3px 2px rgba(0, 10, 40, 0.35));
+}
+#screen-wardrobe .card-art .ward-glyph {
+  font-size: 40px;
+  line-height: 1;
+  filter: drop-shadow(0 3px 2px rgba(0, 10, 40, 0.35));
+}
+#screen-wardrobe .card-name {
+  width: 100%;
+  min-height: 2.3em;
+  padding: 0 5px 3px;
+  font-family: var(--ui-font);
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 1.12;
+  text-shadow: 0 1px 0 rgba(0, 20, 60, 0.7);
+}
+#screen-wardrobe .card-tag {
+  width: 100%;
+  padding: 3px 2px 4px;
+  font-size: 10.5px;
+  font-weight: 900;
+  color: var(--ui-gold-1);
+  background: rgba(4, 18, 44, 0.62);
+  white-space: nowrap;
+}
+#screen-wardrobe .card.locked .card-tag::before {
+  content: '🔒 ';
+  font-size: 9px;
+}
+#screen-wardrobe .card.own .card-tag {
+  color: #d8eeff;
+}
+#screen-wardrobe .card.equipped .card-tag {
+  color: #0d3a1a;
+  background: linear-gradient(var(--ui-green-1), var(--ui-green-2));
+}
+#screen-wardrobe .card-check {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: none;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 900;
+  color: #fff;
+  background: linear-gradient(var(--ui-green-1), var(--ui-green-2));
+  box-shadow: 0 1px 0 var(--ui-green-edge), 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+#screen-wardrobe .card.equipped .card-check {
+  display: grid;
+}
+/* selected: lifted, gold frame and glow */
+#screen-wardrobe .card.on {
+  transform: translateY(-6px) scale(1.04);
+  box-shadow:
+    inset 0 0 0 2.5px var(--ui-gold-1),
+    0 0 0 2px var(--ui-gold-2),
+    0 0 18px 2px rgba(255, 214, 90, 0.55),
+    0 8px 0 rgba(0, 12, 40, 0.4);
+}
+#screen-wardrobe .card:active {
+  transform: translateY(-2px) scale(0.97);
+}
+
+/* light sweep (equip / change): a diagonal shine that crosses the element once */
+#screen-wardrobe .card::after,
+#screen-wardrobe .wardrobe-info::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%);
+  transform: translateX(-120%);
+  opacity: 0;
+}
+#screen-wardrobe .card.shine::after,
+#screen-wardrobe .wardrobe-info.shine::after {
+  animation: ward-shine 0.55s ease-out;
+}
+@keyframes ward-shine {
+  0% { transform: translateX(-120%); opacity: 1; }
+  100% { transform: translateX(120%); opacity: 1; }
+}
+
+/* ---- info block ------------------------------------------------------------------------------- */
+#screen-wardrobe .wardrobe-info {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: center;
+  padding: 10px 12px 12px;
+  margin-top: 2px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(3, 16, 40, 0.5), rgba(3, 16, 40, 0.28));
+  box-shadow: inset 0 0 0 1px rgba(150, 210, 255, 0.18);
+  text-align: left;
+  flex: none;
+}
+#screen-wardrobe .ward-tags,
+#screen-wardrobe .ward-name {
+  grid-column: 1 / -1;
+}
+#screen-wardrobe .ward-desc {
+  grid-column: 1;
+  grid-row: 3;
+}
+#screen-wardrobe .wardrobe-info .ward-action {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: center;
+}
+#screen-wardrobe .ward-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+#screen-wardrobe .ward-kind {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ui-sky-1);
+}
+#screen-wardrobe .ward-rarity,
+#screen-wardrobe .ward-source {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+#screen-wardrobe .ward-rarity {
+  color: #fff;
+  background: linear-gradient(var(--ward-base-1), var(--ward-base-2));
+  text-shadow: 0 1px 0 rgba(0, 20, 60, 0.5);
+}
+#screen-wardrobe .ward-rarity.tier-common { background: linear-gradient(var(--ward-common-1), var(--ward-common-2)); }
+#screen-wardrobe .ward-rarity.tier-rare { background: linear-gradient(var(--ward-rare-1), var(--ward-rare-2)); }
+#screen-wardrobe .ward-rarity.tier-epic { background: linear-gradient(var(--ward-epic-1), var(--ward-epic-2)); }
+#screen-wardrobe .ward-rarity.tier-legend { background: linear-gradient(var(--ward-legend-1), var(--ward-legend-2)); color: #3a2200; text-shadow: none; }
+#screen-wardrobe .ward-source {
+  color: #cfe9ff;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+#screen-wardrobe .ward-name {
+  margin-top: 2px;
+  font-family: var(--ui-font);
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: var(--ui-text-shadow);
+}
+#screen-wardrobe .ward-desc {
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: rgba(225, 240, 255, 0.88);
+  min-height: 2.6em;
+}
+
+/* action button: big and clear; colour says what it does */
+#screen-wardrobe .ward-action {
+  width: auto;
+  min-width: 132px;
+  max-width: 180px;
+  margin: 2px 0 0;
+  padding: 12px 16px;
+  white-space: normal;
+  line-height: 1.1;
+  border-radius: 16px;
+  font-family: var(--ui-font);
+  font-size: 17px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-shadow: var(--ui-text-shadow);
+  transition: transform 0.1s, filter 0.15s;
+}
+#screen-wardrobe .ward-action.equip {
+  background: linear-gradient(var(--ui-sky-1), var(--ui-sky-2));
+  box-shadow: 0 5px 0 var(--ui-sky-edge), 0 10px 18px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+#screen-wardrobe .ward-action.buy {
+  color: #3a2600;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+  background: linear-gradient(var(--ui-gold-1), var(--ui-gold-2));
+  box-shadow: 0 5px 0 var(--ui-gold-edge), 0 10px 18px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+#screen-wardrobe .ward-action.buy.crown {
+  color: #fff;
+  text-shadow: var(--ui-text-shadow);
+  background: linear-gradient(var(--ui-premium-1), var(--ui-premium-2));
+  box-shadow: 0 5px 0 #3f1f8f, 0 10px 18px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+#screen-wardrobe .ward-action.equipped {
+  opacity: 1;
+  color: #0d3a1a;
+  text-shadow: none;
+  background: linear-gradient(rgba(124, 240, 140, 0.9), rgba(35, 179, 71, 0.9));
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4);
+}
+#screen-wardrobe .ward-action.poor {
+  opacity: 0.75;
+  color: #cfe0f5;
+  font-size: 14px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+#screen-wardrobe .ward-action:not(:disabled):active {
+  transform: translateY(3px);
+}
+
+/* ---- wide screens: model left, panel right ----------------------------------------------------- */
+@media (min-aspect-ratio: 5/4) {
+  #screen-wardrobe::before {
+    background:
+      radial-gradient(ellipse 30% 40% at 28% 60%, rgba(73, 208, 255, 0.14), transparent 70%),
+      linear-gradient(90deg, transparent 50%, rgba(7, 26, 54, 0.35) 100%);
+  }
+  #screen-wardrobe .panel.sheet {
+    width: min(46vw, 460px);
+    max-height: 100%;
+    padding: 12px 12px 12px;
+    border: 1px solid var(--ui-edge);
+    border-radius: 24px;
+  }
+  #screen-wardrobe .panel.sheet::before {
+    display: none;
+  }
+  #screen-wardrobe .card-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    grid-auto-rows: 108px;
+    align-content: start;
+    padding: 10px 6px 8px;
+  }
+  #screen-wardrobe .card {
+    height: auto;
+  }
+  #screen-wardrobe .card-art .ward-svg {
+    width: 54px;
+    height: 54px;
+  }
+  #screen-wardrobe .ward-name {
+    font-size: 22px;
+  }
+  #screen-wardrobe .ward-desc {
+    min-height: 0;
+  }
+}
+@media (min-aspect-ratio: 5/4) and (max-height: 600px) {
+  #screen-wardrobe .wardrobe-info {
+    padding: 8px 10px 10px;
+  }
+  #screen-wardrobe .ward-name {
+    font-size: 20px;
+  }
+  #screen-wardrobe .ward-desc {
+    font-size: 11.5px;
+  }
+  #screen-wardrobe .ward-action {
+    font-size: 15px;
+    padding: 10px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #screen-wardrobe .card,
+  #screen-wardrobe .tab,
+  #screen-wardrobe .ward-action {
+    transition: none;
+  }
+  #screen-wardrobe .card.shine::after,
+  #screen-wardrobe .wardrobe-info.shine::after {
+    animation: none;
+  }
+}
