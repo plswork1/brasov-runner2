@@ -8,6 +8,27 @@
   --accent: #19a7ce;
   --accent-2: #145da0;
   --gold: #ffcf3f;
+  /* v3.4 UI theme tokens (shared by menu, pass, wardrobe; keep the blue/gold Brașov palette) */
+  --ui-deep: #071a36;
+  --ui-panel: linear-gradient(180deg, rgba(26, 78, 150, 0.94) 0%, rgba(14, 45, 98, 0.96) 100%);
+  --ui-panel-2: linear-gradient(180deg, rgba(40, 104, 186, 0.9), rgba(22, 64, 128, 0.92));
+  --ui-edge: rgba(150, 210, 255, 0.35);
+  --ui-edge-strong: #7fd0ff;
+  --ui-gold-1: #ffe682;
+  --ui-gold-2: #f5b400;
+  --ui-gold-edge: #a86f00;
+  --ui-sky-1: #49d0ff;
+  --ui-sky-2: #1688d8;
+  --ui-sky-edge: #0b5596;
+  --ui-green-1: #7cf08c;
+  --ui-green-2: #23b347;
+  --ui-green-edge: #127a2c;
+  --ui-premium-1: #c07bff;
+  --ui-premium-2: #6a35d6;
+  --ui-radius: 18px;
+  --ui-shadow: 0 10px 30px rgba(0, 10, 40, 0.45);
+  --ui-text-shadow: 0 2px 0 rgba(0, 20, 60, 0.55);
+  --ui-font: 'Segoe UI Black', 'Arial Black', system-ui, -apple-system, Roboto, sans-serif;
 }
 
 * {
@@ -990,105 +1011,6 @@ button:disabled {
   text-align: left;
 }
 
-/* battle pass */
-.pass-top {
-  text-align: left;
-}
-.pass-line {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 13px;
-  font-weight: 700;
-  margin-bottom: 4px;
-}
-.pass-line b {
-  font-size: 15px;
-}
-.pass-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 10px 0 2px;
-}
-.pass-head,
-.pass-row {
-  display: grid;
-  grid-template-columns: 38px 1fr 1fr;
-  gap: 6px;
-  align-items: stretch;
-}
-.pass-head {
-  padding: 6px 4px 4px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  opacity: 0.75;
-  text-align: center;
-}
-.pass-list {
-  list-style: none;
-  margin: 0;
-  padding: 0 2px 2px;
-  overflow-y: auto;
-  touch-action: pan-y;
-  min-height: 0;
-  flex: 1;
-}
-.pass-row {
-  margin-bottom: 6px;
-}
-.tier-num {
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-}
-.pass-row.reached .tier-num {
-  background: linear-gradient(#2ec4f1, #1581c4);
-}
-.pass-row.current .tier-num {
-  box-shadow: 0 0 0 2px var(--gold);
-}
-.cell {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  min-height: 46px;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  text-align: center;
-}
-.cell.premium {
-  background: rgba(255, 207, 63, 0.14);
-}
-.cell.locked {
-  opacity: 0.6;
-}
-.cell.claimed {
-  opacity: 0.5;
-}
-button.cell.can {
-  cursor: pointer;
-  touch-action: manipulation;
-  background: linear-gradient(#3fd27f, #1f9d59);
-  box-shadow: 0 3px 0 #156b3c;
-}
-.cell-state {
-  font-size: 11px;
-  font-weight: 900;
-}
-
 /* wardrobe: the 3D preview is the game itself, visible behind / beside the sheet */
 .screen.sub.wardrobe {
   align-items: flex-end;
@@ -1398,9 +1320,6 @@ button.cell.can {
   .nav-btn {
     padding: 6px 4px;
   }
-  .cell {
-    min-height: 38px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   #emote.show,
@@ -1543,300 +1462,11 @@ button.cell.can {
   }
 }
 
-/* ---------- battle pass: animated ---------- */
-.pass-top {
-  position: relative;
-  padding: 10px 12px;
-  border-radius: 18px;
-  overflow: hidden;
-  background: linear-gradient(115deg, #17407c, #2a6fb5, #6a4fc4, #17407c);
-  background-size: 300% 100%;
-  animation: pass-bg 14s linear infinite;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
-}
-@keyframes pass-bg {
-  from {
-    background-position: 0% 0;
-  }
-  to {
-    background-position: 300% 0;
-  }
-}
-.pass-featured {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-.feat {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 14px;
-  background: rgba(11, 36, 71, 0.55);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
-  color: #fff;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  overflow: hidden;
-  touch-action: manipulation;
-}
-.feat.premium {
-  box-shadow: inset 0 0 0 2px rgba(255, 207, 63, 0.85);
-}
-.feat::after,
-.cell.big::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -60%;
-  width: 40%;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
-  transform: skewX(-18deg);
-  animation: shine 3.2s ease-in-out infinite;
-  pointer-events: none;
-}
-.feat.premium::after {
-  animation-delay: 1.6s;
-}
-@keyframes shine {
-  0%,
-  55% {
-    left: -60%;
-  }
-  100% {
-    left: 130%;
-  }
-}
-.feat-ico {
-  font-size: 30px;
-  line-height: 1;
-  animation: float-y 2.6s ease-in-out infinite;
-}
-.feat-body {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.feat-track {
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  opacity: 0.8;
-}
-.feat.premium .feat-track {
-  color: var(--gold);
-  opacity: 1;
-}
-.feat-name {
-  font-size: 13px;
-  font-weight: 900;
-  line-height: 1.15;
-}
-.feat-state {
-  font-size: 11px;
-  font-weight: 700;
-  opacity: 0.9;
-}
-.feat.can .feat-state {
-  color: var(--good);
-}
-.feat.claimed {
-  opacity: 0.7;
-}
-/* XP bar: moving stripes, glowing tip, fills up when the screen opens */
-#pass-fill {
-  position: relative;
-  background: linear-gradient(90deg, #2ec4f1, #7df0c2);
-  box-shadow: 0 0 10px rgba(125, 240, 194, 0.8);
-  transition: width 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-#pass-fill::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.28) 0 8px, transparent 8px 16px);
-  background-size: 23px 100%;
-  animation: stripes 0.9s linear infinite;
-}
-@keyframes stripes {
-  to {
-    background-position: 23px 0;
-  }
-}
-#screen-pass.intro #pass-fill {
-  animation: fill-in 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-@keyframes fill-in {
-  from {
-    transform: scaleX(0);
-    transform-origin: left;
-  }
-  to {
-    transform: scaleX(1);
-    transform-origin: left;
-  }
-}
-/* rows slide in, starting from the current tier */
-#screen-pass.intro .pass-row {
-  animation: row-in 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
-  animation-delay: calc(var(--i, 0) * 45ms);
-}
-@keyframes row-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.pass-row.current .tier-num {
-  animation: ring 1.6s ease-in-out infinite;
-}
-@keyframes ring {
-  0%,
-  100% {
-    box-shadow: 0 0 0 2px var(--gold), 0 0 0 0 rgba(255, 207, 63, 0.6);
-  }
-  50% {
-    box-shadow: 0 0 0 2px var(--gold), 0 0 0 7px rgba(255, 207, 63, 0);
-  }
-}
-.cell {
-  position: relative;
-  overflow: hidden;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 2px 6px;
-}
-.cell-ico {
-  font-size: 15px;
-  line-height: 1;
-}
-.cell-ico.coin {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff3b0, var(--gold) 55%, #c88a00);
-}
-.cell-state {
-  flex-basis: 100%;
-}
-.cell-state:empty {
-  display: none;
-}
-.cell.big {
-  box-shadow: inset 0 0 0 2px rgba(255, 207, 63, 0.8);
-  font-weight: 900;
-}
-button.cell.can {
-  animation: can-pulse 1.3s ease-in-out infinite;
-}
-button.cell.can .cell-ico {
-  animation: float-y 0.9s ease-in-out infinite;
-}
-@keyframes can-pulse {
-  0%,
-  100% {
-    box-shadow: 0 3px 0 #156b3c, 0 0 0 0 rgba(63, 210, 127, 0.7);
-  }
-  50% {
-    box-shadow: 0 3px 0 #156b3c, 0 0 0 6px rgba(63, 210, 127, 0);
-  }
-}
-.cell.premium.locked::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 30%, rgba(255, 207, 63, 0.22) 50%, transparent 70%);
-  background-size: 250% 100%;
-  animation: gold-sweep 4s linear infinite;
-  pointer-events: none;
-}
-@keyframes gold-sweep {
-  from {
-    background-position: 120% 0;
-  }
-  to {
-    background-position: -130% 0;
-  }
-}
-.cell.pop {
-  animation: pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
-  animation-delay: var(--pop, 0ms);
-  opacity: 1;
-}
-@keyframes pop {
-  0% {
-    transform: scale(0.7);
-    background: rgba(63, 210, 127, 0.9);
-  }
-  60% {
-    transform: scale(1.12);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-#btn-pass-claim-all:not(:disabled) {
-  animation: can-pulse 1.5s ease-in-out infinite;
-}
-/* confetti of a claim */
-#fx {
-  position: absolute;
-  inset: 0;
-  z-index: 45;
-  pointer-events: none;
-  overflow: hidden;
-}
-.confetti {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  animation: confetti 0.85s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
-}
-@keyframes confetti {
-  from {
-    transform: translate(-50%, -50%) rotate(0);
-    opacity: 1;
-  }
-  to {
-    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 46px)) rotate(var(--rot));
-    opacity: 0;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .pass-top,
-  .feat::after,
-  .cell.big::after,
-  .feat-ico,
   .login-art,
-  #pass-fill::after,
-  .pass-row.current .tier-num,
-  button.cell.can,
-  button.cell.can .cell-ico,
-  .cell.premium.locked::before,
-  #btn-pass-claim-all:not(:disabled),
-  #screen-pass.intro .pass-row,
-  #screen-pass.intro #pass-fill,
-  .chip.bump,
-  .cell.pop {
+  .chip.bump {
     animation: none !important;
   }
-}
-.pass-top {
-  flex: none; /* (it clips its animated background, so it must not be squeezed by the tier list) */
 }
 @media (max-width: 430px) {
   .sub-head .panel-title {
@@ -1853,14 +1483,6 @@ button.cell.can .cell-ico {
   .back-btn {
     padding: 6px 9px;
     font-size: 12px;
-  }
-}
-@media (max-height: 700px) {
-  .pass-featured .feat-ico {
-    font-size: 22px;
-  }
-  .pass-top .sub-note {
-    display: none;
   }
 }
 

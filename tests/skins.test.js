@@ -228,13 +228,22 @@ test('draw calls: the extra parts of a skin are merged per material (a handful o
   for (const id of BOY_SKIN_IDS) {
     pv.setSkin(id);
     const n = Object.values(pv.extras).flat().length;
-    assert.ok(n <= 12, `${id}: ${n} extra meshes`);
+    assert.ok(n <= 12, `${id}: ${n} extra parts`);
+    // moving parts are groups (userData.dynamic) of meshes merged per material: count every mesh
+    const meshes = [];
+    for (const o of Object.values(pv.extras).flat()) o.traverse((x) => x.isMesh && meshes.push(x));
+    assert.ok(meshes.length <= 22, `${id}: ${meshes.length} extra meshes`);
+    for (const o of Object.values(pv.extras).flat()) if (!o.isMesh) assert.ok(o.userData.dynamic, `${id}: a group of extras is flagged dynamic`);
     // merged meshes still belong to the kit (so they are disposed with it)
-    for (const o of Object.values(pv.extras).flat()) assert.ok([...pv.kit.geos.values()].includes(o.geometry), `${id}: geometry owned by the kit`);
+    for (const m of meshes) assert.ok([...pv.kit.geos.values()].includes(m.geometry), `${id}: geometry owned by the kit`);
   }
   for (const id of BEAR_SKIN_IDS) {
     bv.setSkin(id);
-    assert.ok(bv.extras.length <= 10, `${id}: ${bv.extras.length} extra meshes`);
+    assert.ok(bv.extras.length <= 10, `${id}: ${bv.extras.length} extra parts`);
+    const meshes = [];
+    for (const o of bv.extras) o.traverse((x) => x.isMesh && meshes.push(x));
+    assert.ok(meshes.length <= 18, `${id}: ${meshes.length} extra meshes`);
+    for (const m of meshes) assert.ok([...bv.kit.geos.values()].includes(m.geometry), `${id}: geometry owned by the kit`);
   }
   pv.dispose();
   bv.dispose();
