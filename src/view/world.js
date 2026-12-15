@@ -101,6 +101,10 @@ export class World {
     this.sun.intensity = e.sun.intensity;
     this.sunOffset = e.sun.offset || [-9, 19, 7];
     this._applySky(e);
+    // Downhill look (Poiana): the dome is pitched so its horizon sits above the end of the track.
+    // Only the sky turns (its sun disc with it, the shader works in the dome's own space): the track,
+    // the camera and the lights keep their frame, so gameplay and shadows are unchanged.
+    this.sky.rotation.x = e.tilt || 0;
     this.marks.visible = !!e.marks;
     if (e.marks) {
       this.marks.material.color.set(e.marks.color);

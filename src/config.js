@@ -166,6 +166,18 @@ export const OBSTACLE_HALF_W = CFG.laneW / 2 - 0.12; // obstacle half-width insi
 // v3 game feel (not gameplay): a very short freeze of the picture when the player is hit.
 CFG.feel = { hitStop: 0.07, hitStopCaught: 0.12, hintRuns: 2 };
 
+// v3.4 Poiana Brașov look (view only, nothing here touches the simulation).
+// slope: the piste visibly runs DOWNHILL. The track frame stays flat (gameplay, camera, shadows are
+// untouched); instead the sky dome is pitched up by `tilt` degrees and the far backdrop by
+// `tilt * backdropK`, so the horizon sits above the vanishing point of the track exactly as when
+// looking down a slope into the valley. Trees, poles, pylons and gondolas lean by `tilt` so they
+// stay vertical in the "real" (tilted) world. See WinterScenery and World.setBiome.
+CFG.slope = { tilt: 10, backdropK: 0.6 };
+// gondola line (telecabină) on the left of the slope: line center x, distance between the two haul
+// cables, pylon height, cable sag at mid-span, cabin speed along the cable (units/s) and cabins per
+// direction in one scenery span (pylons: 4 per span of 230, i.e. one every 57.5 units)
+CFG.gondola = { x: -15, gauge: 5, height: 13, sag: 1.6, speed: 4.5, cabins: 5 };
+
 // ------------------------------------------------------------------------------------------------
 // v2: meta game (economy, missions, battle pass, revive, ads). Everything here is cosmetic or
 // convenience: nothing can be bought with real money and nothing makes the runs easier to "win".
