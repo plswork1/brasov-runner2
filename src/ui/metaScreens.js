@@ -5,6 +5,7 @@ import * as Missions from '../logic/missions.js';
 import * as Pass from '../logic/battlepass.js';
 import { daysUntilNextWeek } from '../logic/dates.js';
 import { h, onTap, pct } from './dom.js';
+import { itemIcon, itemTier, itemSource, TIERS } from './wardrobeIcons.js';
 
 /**
  * The three meta screens opened from the menu: Misiuni, Pass (battle pass) and Garderobă (skins,
@@ -106,6 +107,10 @@ export class MetaScreens {
       wardName: $('wardrobe-name'),
       wardDesc: $('wardrobe-desc'),
       wardAction: $('btn-wardrobe-action'),
+      wardInfo: $('wardrobe-info'),
+      wardKind: $('wardrobe-kind'),
+      wardRarity: $('wardrobe-rarity'),
+      wardSource: $('wardrobe-source'),
       badgeMissions: $('badge-missions'),
       badgePass: $('badge-pass'),
       sidePassName: $('side-pass-name'),
@@ -118,6 +123,8 @@ export class MetaScreens {
     this.kind = 'boy';
     this.selected = null; // item id selected in the wardrobe
     this.previewRide = null;
+    this.cards = null; // {kind, els: Map(id -> card)}: the wardrobe cards, built once per tab
+    this.shownItem = null; // "kind/id" on the model, to play the change animation only on a real change
 
     for (const b of document.querySelectorAll('[data-back]')) onTap(b, () => this.close());
     onTap(this.el.bonusBtn, () => this.claim(() => this.meta.claimDailyBonus()));
@@ -432,8 +439,28 @@ export class MetaScreens {
     this.kind = kind;
     this.selected = this.meta.cosmetics.equipped[kind];
     this.previewRide = null;
+    this.cards = null;
     this.renderWardrobe();
     this.applyPreview();
+  }
+
+  /** Select a card: the model shows it (not equipped) and the info block follows. */
+  pickItem(id) {
+    if (id === this.selected) return;
+    this.selected = id;
+    this.renderWardrobe();
+    this.applyPreview();
+  }
+
+  /** The tile of one item (portrait card: rarity colour, its own icon, name, price / state). */
+  _card(kind, it) {
+    const card = h('button', { class: `card tier-${itemTier(it)}`, attrs: { type: 'button', 'data-item': it.id } }, [
+      h('span', { class: 'card-art' }, [itemIcon(kind, it)]),
+      h('span', { class: 'card-name', text: it.name }),
+      h('span', { class: 'card-tag' }),
+      h('span', { class: 'card-check', text: '✓', attrs: { 'aria-hidden': 'true' } }),
+    ]);
+    return onTap(card, () => this.pickItem(it.id));
   }
 
   renderWardrobe() {
@@ -454,44 +481,71 @@ export class MetaScreens {
       );
     }
     chips.hidden = options.length === 0;
+    // cards: built once per tab and then only updated (keeps the scroll position and lets the
+    // selected card animate its lift instead of popping in as a new element)
     const list = this.el.wardList;
-    list.replaceChildren();
+    if (this.cards?.kind !== kind) {
+      const els = new Map();
+      list.replaceChildren();
+      for (const it of COSMETICS[kind]) {
+        const c = this._card(kind, it);
+        els.set(it.id, c);
+        list.appendChild(c);
+      }
+      this.cards = { kind, els };
+      list.dataset.kind = kind;
+    }
     for (const it of COSMETICS[kind]) {
+      const c = this.cards.els.get(it.id);
       const own = owns(cos, kind, it.id);
       const equipped = cos.equipped[kind] === it.id;
-      const tag = equipped ? 'Echipat' : own ? 'Al tău' : formatCost(it.price).replace('Coroane', '👑').replace('Coroană', '👑');
-      list.appendChild(
-        onTap(
-          h('button', { class: `card${this.selected === it.id ? ' on' : ''}${own ? ' own' : ''}${equipped ? ' equipped' : ''}`, attrs: { type: 'button', 'data-item': it.id } }, [
-            h('span', { class: 'card-ico', text: it.glyph || KIND_ICON[kind] }),
-            h('span', { class: 'card-name', text: it.name }),
-            h('span', { class: 'card-tag', text: tag }),
-          ]),
-          () => {
-            this.selected = it.id;
-            this.renderWardrobe();
-            this.applyPreview();
-          },
-        ),
-      );
+      c.classList.toggle('on', this.selected === it.id);
+      c.classList.toggle('own', own);
+      c.classList.toggle('locked', !own);
+      c.classList.toggle('equipped', equipped);
+      const tag = equipped ? 'Echipat' : own ? 'Al tău' : formatCost(it.price).replace(/ Coroan(e|ă)/, ' 👑');
+      const tagEl = c.querySelector('.card-tag');
+      if (tagEl.textContent !== tag) tagEl.textContent = tag;
     }
+    const sel = this.cards.els.get(this.selected);
+    if (sel && this.open === 'wardrobe') {
+      // keep the selected card fully visible inside the list only (scrollIntoView could also move
+      // the screens behind it)
+      const l = list.getBoundingClientRect();
+      const r = sel.getBoundingClientRect();
+      if (r.left < l.left) list.scrollLeft -= l.left - r.left + 8;
+      else if (r.right > l.right) list.scrollLeft += r.right - l.right + 8;
+      if (r.top < l.top) list.scrollTop -= l.top - r.top + 8;
+      else if (r.bottom > l.bottom) list.scrollTop += r.bottom - l.bottom + 8;
+    }
+
     const it = findItem(kind, this.selected) ?? COSMETICS[kind][0];
     const own = owns(cos, kind, it.id);
     const equipped = cos.equipped[kind] === it.id;
+    const tier = itemTier(it);
+    this.el.wardKind.textContent = ITEM_PREFIX[kind];
+    this.el.wardRarity.textContent = TIERS[tier];
+    this.el.wardRarity.className = `ward-rarity tier-${tier}`;
+    this.el.wardSource.textContent = itemSource(kind, it, this.meta.pass.season);
     this.el.wardName.textContent = it.name;
     this.el.wardDesc.textContent = it.desc;
     const btn = this.el.wardAction;
+    let state;
     if (equipped) {
       btn.textContent = 'Echipat ✓';
       btn.disabled = true;
+      state = 'equipped';
     } else if (own) {
       btn.textContent = 'Echipează';
       btn.disabled = false;
+      state = 'equip';
     } else {
       const ok = canAfford(this.meta.wallet, it.price);
       btn.textContent = ok ? `Cumpără · ${formatCost(it.price)}` : `Costă ${formatCost(it.price)}`;
       btn.disabled = !ok;
+      state = ok ? (it.price?.crowns ? 'buy crown' : 'buy') : 'poor';
     }
+    btn.className = `btn ward-action ${state}`;
   }
 
   wardrobeAction() {
@@ -508,10 +562,25 @@ export class MetaScreens {
       }
       this.ui.toast(`Ai cumpărat: ${findItem(kind, id).name}`, 'good');
     }
-    if (this.meta.equip(kind, id)) this.sfx?.claim?.();
+    const equippedNow = this.meta.equip(kind, id);
+    if (equippedNow) this.sfx?.claim?.();
     this.refreshWallet();
     this.renderWardrobe();
     this.applyPreview();
+    if (equippedNow) {
+      // equipping is celebrated a bit more than a preview: the model pops again + a shine on the card
+      this._shine(this.cards?.els.get(id));
+      this._shine(this.el.wardInfo);
+      this.game()?.previewPop?.(kind, true);
+    }
+  }
+
+  /** Restart a one-shot CSS animation class (the light sweep over a card / the info block). */
+  _shine(el) {
+    if (!el) return;
+    el.classList.remove('shine');
+    void el.offsetWidth; // (restart the CSS animation)
+    el.classList.add('shine');
   }
 
   /** Show the selected item on the 3D model (without equipping it). */
@@ -530,6 +599,15 @@ export class MetaScreens {
     g.applyBiome(opt ? opt[2] : g.startBiome);
     if (kind === 'bear') g.setPreview({ kind: 'bear', mode: opt?.[0] });
     else g.setPreview({ kind: 'boy', ride: opt?.[0] });
+    // skin-change animation (spin + squash/stretch pop + light ring), only when the item changed
+    const key = `${kind}/${sel}`;
+    if (key !== this.shownItem) {
+      if (this.shownItem && this.shownItem.split('/')[0] === kind) {
+        g.previewPop?.(kind, false);
+        this._shine(this.el.wardInfo);
+      }
+      this.shownItem = key;
+    }
     if (kind === 'emoji') {
       const glyph = findItem('emoji', sel)?.glyph;
       if (glyph) this.ui.toast(glyph, 'emoji');
@@ -537,6 +615,8 @@ export class MetaScreens {
   }
 
   leaveWardrobe() {
+    this.shownItem = null;
+    this.cards = null;
     const g = this.game();
     if (!g) return;
     g.applyBiome(g.startBiome);
