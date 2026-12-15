@@ -92,6 +92,7 @@ export class Scenery {
     this.singles = [];
     this.slabs = null;
     this.treeRecyclers = [];
+    this.lean = 0; // radians: recyclers with {upright: true} lean toward the camera by it (Poiana's slope)
     this.dummy = new THREE.Object3D();
   }
 
@@ -111,7 +112,7 @@ export class Scenery {
       });
     }
     this.group.add(im);
-    const R = { im, items, span, behind, bob: opts.bob };
+    const R = { im, items, span, behind, bob: opts.bob, upright: !!opts.upright };
     this.recyclers.push(R);
     return R;
   }
@@ -159,11 +160,12 @@ export class Scenery {
     const t = performance.now() * 0.001;
     for (const R of this.recyclers) {
       const { im, items, span, behind, bob } = R;
+      const lean = R.upright ? this.lean : 0;
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
         const rel = wrapRel(it.o, distance, behind, span);
         d.position.set(it.x, (it.y || 0) + (bob ? Math.sin(t * 2 + i * 1.7) * bob : 0), -rel);
-        d.rotation.set(0, it.rot || 0, bob ? Math.sin(t * 1.6 + i) * 0.06 : 0);
+        d.rotation.set(lean, it.rot || 0, bob ? Math.sin(t * 1.6 + i) * 0.06 : 0);
         if (it.sx) d.scale.set(it.sx, it.sy, it.sz);
         else d.scale.setScalar(it.s ?? 1);
         d.updateMatrix();
