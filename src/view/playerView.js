@@ -165,6 +165,9 @@ export class PlayerView {
     const sm = {};
     for (const [k, c] of Object.entries(BASE_COLORS)) sm[k] = new THREE.MeshLambertMaterial({ color: c, flatShading: true });
     this.skinMats = sm;
+    // darker shades of the jacket / pants (collar, cuffs, pocket flaps), derived from the skin colors
+    this.shadeMats = { jacketDark: new THREE.MeshLambertMaterial({ flatShading: true }), pantsDark: new THREE.MeshLambertMaterial({ flatShading: true }) };
+    const shade = this.shadeMats;
     const pants = sm.pants;
     this.legs = [];
     for (const z of [-0.5, 0.5]) {
@@ -172,6 +175,7 @@ export class PlayerView {
       leg.position.set(0, 0.2, z);
       leg.add(mesh(box(0.24, 0.9, 0.26), pants, 0, 0.45, 0));
       leg.add(ell(sph(0.5, 10, 8), sm.boots, 0, 0.07, -0.06, 0.34, 0.2, 0.52)); // rounded shoe
+      leg.add(mesh(box(0.34, 0.05, 0.5), sm.sole, 0, -0.005, -0.06)); // chunky sole
       leg.rotation.x = z > 0 ? -0.44 : 0.44; // knees together toward the hips
       this.body.add(leg);
       this.legs.push(leg);
@@ -188,6 +192,7 @@ export class PlayerView {
       shin.position.set(0, 0, -0.52);
       shin.add(mesh(box(0.2, 0.55, 0.2), pants, 0, -0.26, 0));
       shin.add(ell(sph(0.5, 10, 8), sm.boots, 0, -0.55, -0.08, 0.27, 0.17, 0.44));
+      shin.add(mesh(box(0.27, 0.045, 0.42), sm.sole, 0, -0.615, -0.08));
       leg.add(shin);
       leg.userData.shin = shin;
       leg.visible = false;
@@ -203,6 +208,21 @@ export class PlayerView {
     this.torso.add(mesh(box(0.66, 0.78, 0.42), sm.jacket, 0, 0.4, 0)); // jacket
     const hem = mesh(box(0.7, 0.14, 0.46), sm.hem, 0, 0.1, 0); // jacket hem stripe
     this.torso.add(hem);
+    // jacket details shared by every skin: zip with its pull, stand-up collar, pocket flaps
+    const jd = new THREE.Group();
+    jd.add(mesh(box(0.035, 0.6, 0.02), sm.trim, 0, 0.47, -0.215));
+    jd.add(mesh(box(0.06, 0.09, 0.03), sm.trim, 0.03, 0.72, -0.228));
+    for (const sx of [-1, 1]) {
+      const c = mesh(box(0.22, 0.12, 0.05), shade.jacketDark, sx * 0.13, 0.81, -0.19);
+      c.rotation.y = sx * 0.3;
+      jd.add(c);
+      jd.add(mesh(box(0.06, 0.13, 0.34), shade.jacketDark, sx * 0.25, 0.81, 0.01));
+      jd.add(mesh(box(0.17, 0.05, 0.03), shade.jacketDark, sx * 0.19, 0.31, -0.218));
+      jd.add(mesh(box(0.15, 0.1, 0.015), shade.jacketDark, sx * 0.19, 0.23, -0.212));
+    }
+    jd.add(mesh(box(0.5, 0.14, 0.06), shade.jacketDark, 0, 0.82, 0.19));
+    compactModel(jd);
+    this.torso.add(jd);
     // arms
     this.armL = new THREE.Group();
     this.armR = new THREE.Group();
@@ -212,7 +232,13 @@ export class PlayerView {
     ]) {
       arm.position.set(sx * 0.42, 0.72, 0);
       arm.add(mesh(box(0.2, 0.62, 0.22), sm.jacket, 0, -0.28, 0));
-      arm.add(mesh(sph(0.13, 8, 6), sm.mitten, 0, -0.62, 0)); // mitten
+      // mitten with a thumb, ribbed cuff at the wrist
+      const hand = new THREE.Group();
+      hand.add(mesh(sph(0.13, 8, 6), sm.mitten, 0, -0.62, 0));
+      hand.add(ell(sph(0.5, 6, 5), sm.mitten, -sx * 0.06, -0.58, -0.1, 0.09, 0.12, 0.09));
+      hand.add(mesh(box(0.225, 0.07, 0.245), shade.jacketDark, 0, -0.53, 0));
+      compactModel(hand);
+      arm.add(hand);
       this.torso.add(arm);
     }
     // head, hat, goggles, scarf (winter) / cap and hair (summer)
@@ -236,11 +262,21 @@ export class PlayerView {
     // summer: red cap with the visor to the front, a bit of hair, eyes
     const cap = mesh(geo('pcap', () => new THREE.SphereGeometry(0.29, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.5)), sm.cap, 0, 0.05, 0);
     const visor = mesh(box(0.34, 0.04, 0.26), sm.cap, 0, 0.07, -0.33);
-    const hair = mesh(box(0.5, 0.14, 0.2), sm.hair, 0, -0.06, 0.18);
+    // hair: back, sideburns and two tufts that stick out under the cap at the temples
+    const hair = new THREE.Group();
+    hair.add(ell(sph(0.5, 10, 7), sm.hair, 0, -0.04, 0.09, 0.56, 0.3, 0.44)); // round at the back
+    for (const sx of [-1, 1]) {
+      hair.add(mesh(box(0.05, 0.13, 0.12), sm.hair, sx * 0.255, -0.02, 0.03));
+      const tuft = mesh(box(0.09, 0.08, 0.06), sm.hair, sx * 0.17, 0.045, -0.2);
+      tuft.rotation.set(0.3, 0, sx * 0.5);
+      hair.add(tuft);
+    }
+    compactModel(hair);
     const eyes = new THREE.Group();
     for (const x of [-0.095, 0.095]) {
       eyes.add(mesh(sph(0.052, 8, 6), mat(0xffffff), x, 0.03, -0.235)); // white
       eyes.add(mesh(sph(0.034, 6, 5), mat(0x1a1a1a), x, 0.03, -0.275)); // pupil
+      eyes.add(mesh(sph(0.012, 5, 4), mat(0xffffff), x + 0.012, 0.045, -0.305)); // sparkle
     }
     compactModel(eyes); // two meshes instead of four (the group itself is scaled for blinking)
     // nose, rosy cheeks and a small smile: always there (goggles and helmets sit above them)
@@ -248,8 +284,23 @@ export class PlayerView {
     face.add(ell(sph(0.5, 8, 6), sm.skin, 0, -0.05, -0.27, 0.1, 0.09, 0.09));
     for (const x of [-0.15, 0.15]) face.add(ell(sph(0.5, 8, 6), mat(0xf29a8a), x, -0.08, -0.22, 0.1, 0.06, 0.05));
     face.add(mesh(box(0.1, 0.025, 0.03), mat(0x8a3a30), 0, -0.14, -0.245));
+    for (const sx of [-1, 1]) {
+      const corner = mesh(box(0.035, 0.022, 0.03), mat(0x8a3a30), sx * 0.06, -0.13, -0.24);
+      corner.rotation.z = sx * 0.55; // the smile turns up at the corners
+      face.add(corner);
+      face.add(ell(sph(0.5, 8, 6), sm.skin, sx * 0.265, -0.04, 0.01, 0.07, 0.11, 0.09)); // ears
+    }
     compactModel(face);
-    head.add(cap, visor, hair, eyes, face);
+    // eyebrows: only on a bare head (see _applyOutfit), hats and caps sit where they are
+    const brows = new THREE.Group();
+    for (const sx of [-1, 1]) {
+      const b = mesh(box(0.085, 0.026, 0.03), sm.hair, sx * 0.095, 0.1, -0.245);
+      b.rotation.set(-0.35, sx * 0.25, -sx * 0.12);
+      brows.add(b);
+    }
+    compactModel(brows);
+    this.brows = brows;
+    head.add(cap, visor, hair, eyes, face, brows);
     this.head = head;
     this.torso.add(head);
     const scarf = mesh(geo('scarf', () => new THREE.TorusGeometry(0.27, 0.08, 6, 12)), sm.scarf, 0, 0.8, 0);
@@ -361,6 +412,8 @@ export class PlayerView {
     this.flicker = false;
     this.goldBoard = false;
     this.blob = true;
+    // motion state handed to the skin's moving parts (SkinKit.animate); reused every frame
+    this.motion = { t: 0, run: 0, lean: 0, vy: 0, speedK: 0, squash: 0 };
     this.setSkin('clasic');
   }
 
@@ -376,6 +429,8 @@ export class PlayerView {
     this.kit?.dispose();
     this.kit = new SkinKit();
     for (const [k, m] of Object.entries(this.skinMats)) m.color.setHex(spec.colors[k] ?? BASE_COLORS[k]);
+    this.shadeMats.jacketDark.color.copy(this.skinMats.jacket.color).multiplyScalar(0.72);
+    this.shadeMats.pantsDark.color.copy(this.skinMats.pants.color).multiplyScalar(0.75);
     const anchors = { torso: this.torso, head: this.head, armL: this.armL, armR: this.armR, scarfTail: this.scarfTail };
     const built = spec.build ? spec.build(this.kit, anchors) : {};
     // (each list is merged per material: a skin adds a handful of draw calls, not dozens)
@@ -393,6 +448,7 @@ export class PlayerView {
     if (!spec) return;
     const shown = new Set(this.winter ? spec.winter : spec.summer);
     for (const [name, part] of Object.entries(this.baseParts)) part.visible = shown.has(name);
+    this.brows.visible = spec.brows ?? (shown.has('eyes') && !shown.has('hat') && !shown.has('cap'));
     for (const o of this.extras.winter) o.visible = this.winter;
     for (const o of this.extras.summer) o.visible = !this.winter;
   }
@@ -405,6 +461,7 @@ export class PlayerView {
     this.kit = null;
     this.skinId = null;
     for (const m of Object.values(this.skinMats)) m.dispose();
+    for (const m of Object.values(this.shadeMats)) m.dispose();
   }
 
   /** Real shadow maps on -> hide the fake blob shadow. */
@@ -640,8 +697,17 @@ export class PlayerView {
     // --- head: looks where he is going, stays level against the lean, nods on coins
     let headX = -0.45 * crouch + this.joy.x * 0.4 + this.flinch.x * 0.2;
     let headY = this._headBase() + this.look;
-    if (menu) headY += Math.sin(T * 0.8) * 0.3; // idle: looks around
-    if (menu) aLz += Math.sin(T * 1.7) * 0.06;
+    let headZ = 0;
+    if (menu) {
+      // idle (menu and wardrobe only, the run pose is untouched): glances that hold for a moment
+      // instead of a constant sweep, a tilt of the head, the arms drift with the breathing
+      const gl = Math.sin(T * 0.55) + 0.35 * Math.sin(T * 1.3);
+      headY += 0.38 * THREE.MathUtils.clamp(gl * 1.8, -1, 1);
+      headX -= 0.06 * Math.max(0, Math.sin(T * 0.37));
+      headZ = 0.08 * Math.sin(T * 0.45);
+      aLz += Math.sin(T * 1.7) * 0.06 - Math.sin(T * 2.2) * 0.04;
+      aRz += Math.sin(T * 2.2) * 0.04;
+    }
     const fall = this.deadK;
 
     // --- per-ride air poses (all driven by `air`, 0..1 over the jump)
@@ -774,7 +840,24 @@ export class PlayerView {
     this.armR.rotation.z = aRz;
     this.armL.rotation.x = aLx;
     this.armR.rotation.x = aRx;
-    this.head.rotation.set(headX, headY, -this.roll.x * 0.6 + this.torso.rotation.z * 0.4);
+    if (menu && o.previewYaw !== undefined && !seated && !(this.tumble > 0)) {
+      // wardrobe: every 7 s he waves (right arm up, hand wiggles), shifts his weight while posing
+      const c = T % 7;
+      const w = c < 1.6 ? Math.sin((c / 1.6) * Math.PI) : 0;
+      if (w > 0) {
+        aRz = aRz * (1 - w) + (2.5 + Math.sin(T * 14) * 0.25) * w;
+        aRx = aRx * (1 - w) - 0.25 * w;
+        this.armR.rotation.z = aRz;
+        this.armR.rotation.x = aRx;
+        headZ -= 0.12 * w;
+      }
+    }
+    if (menu) {
+      this.torso.rotation.x += Math.sin(T * 2.2) * 0.025; // the chest rises with the breathing
+      this.torso.rotation.z += Math.sin(T * 0.9) * 0.05; // weight shift from one leg to the other
+      this.body.position.x += Math.sin(T * 0.9) * 0.025;
+    }
+    this.head.rotation.set(headX, headY, -this.roll.x * 0.6 + this.torso.rotation.z * 0.4 + headZ);
     // eyes close for a blink
     this.baseParts.eyes.scale.y = this.blinkT < 0 ? 0.12 : 1;
 
@@ -785,6 +868,15 @@ export class PlayerView {
     this.scarfTail.rotation.x = THREE.MathUtils.clamp(-0.25 * sk + p.vy * 0.03 + Math.sin(T * 8) * 0.1 * flutter, -0.6, 0.6);
     this.scarfTail.position.z = 0.45 + Math.sin(T * 13) * 0.05 * flutter;
     this.baseParts.pompom.position.set(-this.roll.v * 0.01, 0.34 - sq * 0.3 + this.joy.x * 0.03, Math.max(0, -sq) * 0.2);
+    // the skin's moving parts (scarf ends, strings, ears, tail...) follow the same motion
+    const mo = this.motion;
+    mo.t = T;
+    mo.run = seated ? (this.pedalPhase ?? 0) : T * 6;
+    mo.lean = this.roll.x;
+    mo.vy = THREE.MathUtils.clamp(p.vy * 0.03, -0.6, 0.6);
+    mo.speedK = sk;
+    mo.squash = sq;
+    this.kit?.animate(mo, dt);
 
     // power-up props. They blink during the last seconds instead of showing a timer on screen.
     const pw = o.power;
