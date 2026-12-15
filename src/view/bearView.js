@@ -2,12 +2,30 @@ import * as THREE from 'three';
 import { CFG } from '../config.js';
 import { BearPhase } from '../logic/bear.js';
 import { geo, mat, mesh } from './materials.js';
+import { compactModel } from './obstacleViews.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SkinKit } from './skins/kit.js';
 import { BEAR_SKINS, BEAR_BASE } from './skins/bearSkins.js';
 
 const easeOut = (x) => 1 - (1 - x) * (1 - x);
 const BASE_SCALE = 1.0;
 const RIDER_SCALE = 0.85; // the upright riding bear is scaled so it is no taller than the running one
+
+/** Three ivory claws in ONE geometry (one draw call per paw), pointing toward -z, for a paw of radius ~0.3. */
+const clawGeo = () =>
+  geo('bearClaws', () => {
+    const parts = [-1, 0, 1].map((k) => new THREE.ConeGeometry(0.05, 0.16, 5).rotateX(-Math.PI / 2 - 0.5).translate(k * 0.11, -0.06, -0.24));
+    const g = mergeGeometries(parts, false);
+    for (const p of parts) p.dispose();
+    return g;
+  });
+/** An ellipsoid: a sphere geometry scaled per axis. */
+const ell = (g, m, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => {
+  const e = mesh(g, m, x, y, z);
+  e.scale.set(sx, sy, sz);
+  e.rotation.set(rx, ry, rz);
+  return e;
+};
 
 /**
  * The bear. Pure visuals: its position/pose is computed from the BearState (phase, elapsed time).
@@ -37,6 +55,7 @@ export class BearView {
     const furLight = own(BEAR_BASE.light);
     this.furMats = { fur, dark: furDark, light: furLight };
     const sph = (r, ws = 12, hs = 9) => geo(`bs${r},${ws},${hs}`, () => new THREE.SphereGeometry(r, ws, hs));
+    const box2 = (w, h, d) => geo(`bb${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
     const cyl = (rt, rb, h) => geo(`bc${rt},${rb},${h}`, () => new THREE.CylinderGeometry(rt, rb, h, 8));
 
     this.rig = new THREE.Group(); // everything is scaled/bobbed through this
@@ -44,25 +63,42 @@ export class BearView {
     this.rig.scale.setScalar(BASE_SCALE);
 
     // body: a big squashed sphere, longer along Z, with a shoulder hump
+    // (static parts are merged per material: more detail for fewer draw calls)
+    const torsoParts = new THREE.Group();
     const body = mesh(sph(1), fur, 0, 1.25, 0);
     body.scale.set(0.95, 0.9, 1.45);
-    this.rig.add(body);
+    torsoParts.add(body);
     const hump = mesh(sph(0.75), fur, 0, 1.85, -0.5);
-    this.rig.add(hump);
-    this.rig.add(mesh(sph(0.45, 8, 6), furDark, 0, 1.3, 1.45)); // rump / tail stub
+    torsoParts.add(hump);
+    torsoParts.add(mesh(sph(0.45, 8, 6), furDark, 0, 1.3, 1.45)); // rump / tail stub
+    // shaggy tufts along the back and on the cheeks of the chest, a lighter chest blaze
+    for (let i = 0; i < 4; i++) torsoParts.add(ell(sph(0.5, 6, 4), furDark, 0, 2.38 - i * 0.12, -0.55 + i * 0.42, 0.34, 0.22, 0.5, 0.25 - i * 0.12, 0, 0));
+    for (const sx of [-1, 1]) torsoParts.add(ell(sph(0.5, 6, 4), fur, sx * 0.72, 1.35, -0.95, 0.4, 0.55, 0.5, 0, 0, sx * 0.4));
+    torsoParts.add(ell(sph(0.5, 8, 6), furLight, 0, 1.25, -1.28, 0.7, 0.55, 0.3, 0.3, 0, 0));
+    compactModel(torsoParts);
+    this.rig.add(torsoParts);
     // head (faces -Z, toward the player)
     this.head = new THREE.Group();
     this.head.position.set(0, 1.75, -1.55);
-    this.head.add(mesh(sph(0.62), fur, 0, 0, 0));
+    const face = new THREE.Group();
+    face.add(mesh(sph(0.62), fur, 0, 0, 0));
     const snout = mesh(sph(0.34, 10, 8), furLight, 0, -0.14, -0.5);
     snout.scale.set(1, 0.8, 1.2);
-    this.head.add(snout);
-    this.head.add(mesh(sph(0.1, 8, 6), mat(0x111111), 0, -0.04, -0.82)); // nose
+    face.add(snout);
+    face.add(ell(sph(0.1, 8, 6), mat(0x111111), 0, -0.04, -0.82, 1.25, 0.85, 1)); // nose
+    face.add(mesh(sph(0.03, 5, 4), mat(0xffffff), 0.04, 0.0, -0.9)); // shine on the nose
     for (const sx of [-1, 1]) {
-      this.head.add(mesh(sph(0.2, 8, 6), furDark, sx * 0.42, 0.5, 0.05)); // ears
-      this.head.add(mesh(sph(0.075, 6, 5), mat(0xffe9a0), sx * 0.24, 0.12, -0.5)); // eyes
-      this.head.add(mesh(sph(0.04, 6, 5), mat(0x111111), sx * 0.24, 0.12, -0.57));
+      face.add(mesh(sph(0.2, 8, 6), furDark, sx * 0.42, 0.5, 0.05)); // ears
+      face.add(ell(sph(0.5, 6, 5), furLight, sx * 0.43, 0.49, -0.08, 0.2, 0.22, 0.1)); // inner ears
+      face.add(mesh(sph(0.075, 6, 5), mat(0xffe9a0), sx * 0.24, 0.12, -0.5)); // eyes
+      face.add(mesh(sph(0.04, 6, 5), mat(0x111111), sx * 0.24, 0.12, -0.57));
+      face.add(mesh(sph(0.016, 4, 3), mat(0xffffff), sx * 0.24 + 0.02, 0.14, -0.605)); // eye shine
+      // heavy brows (frowning toward the nose) and cheek ruffs
+      face.add(ell(sph(0.5, 6, 4), furDark, sx * 0.24, 0.25, -0.5, 0.26, 0.07, 0.12, 0, 0, sx * 0.35));
+      face.add(ell(sph(0.5, 6, 4), fur, sx * 0.5, -0.18, -0.12, 0.3, 0.36, 0.42, 0, 0, sx * 0.5));
     }
+    compactModel(face);
+    this.head.add(face);
     // open mouth (dark red ellipsoid in the snout, hidden until the bear roars)
     this.mouth = mesh(sph(0.3, 10, 8), mat(0x5a1414), 0, -0.34, -0.62);
     this.mouth.scale.set(0.8, 0.01, 0.9);
@@ -82,11 +118,14 @@ export class BearView {
       leg.position.set(x, 0.95, z);
       leg.add(mesh(cyl(0.3, 0.24, 1.0), fur, 0, -0.45, 0));
       leg.add(mesh(sph(0.3, 8, 6), furDark, 0, -0.95, -0.05)); // paw
+      const claws = mesh(clawGeo(), mat(0xefe6cf), 0, -0.95, -0.05);
+      claws.userData.noShadow = true; // (too small to matter in the shadow pass)
+      leg.add(claws);
       this.rig.add(leg);
       this.legs.push(leg);
     }
 
-    this._buildRider({ fur, furDark, furLight, sph, cyl });
+    this._buildRider({ fur, furDark, furLight, sph, cyl, box2 });
 
     this.t = 0;
     this.px = 0; // smoothed sideways position (lags a little behind the player)
@@ -98,6 +137,8 @@ export class BearView {
     this.extras = [];
     this.skinId = null;
     this.castShadows = true;
+    // motion state handed to the skin's moving parts (SkinKit.animate); reused every frame
+    this.motion = { t: 0, run: 0, lean: 0, vy: 0, speedK: 0.5, squash: 0 };
     this.setMode('run');
     this.setSkin('brun');
   }
@@ -112,7 +153,7 @@ export class BearView {
     for (const [k, m] of Object.entries(this.furMats)) m.color.setHex(spec.colors[k] ?? BEAR_BASE[k]);
     const anchors = { rig: this.rig, head: this.head, rider: this.rider, riderHead: this.riderHead };
     this.extras = this.kit.compact(spec.build ? spec.build(this.kit, anchors) : []);
-    for (const o of this.extras) o.traverse((x) => (x.castShadow = this.castShadows));
+    for (const o of this.extras) o.traverse((x) => (x.castShadow = this.castShadows && !o.userData.dynamic)); // (small moving parts: no shadow)
     this.skinId = spec.id;
   }
 
@@ -140,7 +181,7 @@ export class BearView {
   }
 
   /** Upright bear (hips at y = 0 of `this.rider`) + the unicycle and the water unicycle. */
-  _buildRider({ fur, furDark, furLight, sph, cyl }) {
+  _buildRider({ fur, furDark, furLight, sph, cyl, box2 }) {
     const rig = new THREE.Group();
     rig.scale.setScalar(RIDER_SCALE);
     this.root.add(rig);
@@ -148,28 +189,40 @@ export class BearView {
     const rider = new THREE.Group();
     rig.add(rider);
     this.rider = rider;
+    const torsoParts = new THREE.Group();
     const torso = mesh(sph(1), fur, 0, 0.45, 0);
     torso.scale.set(0.62, 0.7, 0.52);
-    rider.add(torso);
+    torsoParts.add(torso);
     const belly = mesh(sph(0.42), furLight, 0, 0.38, -0.3);
     belly.scale.set(1, 1.15, 0.5);
-    rider.add(belly);
+    torsoParts.add(belly);
+    torsoParts.add(mesh(sph(0.2, 8, 6), furDark, 0, 0.02, 0.45)); // short tail
+    compactModel(torsoParts);
+    rider.add(torsoParts);
     // head with an open, very surprised mouth
     const head = new THREE.Group();
     head.position.set(0, 1.2, -0.05);
-    head.add(mesh(sph(0.45), fur, 0, 0, 0));
+    const face = new THREE.Group();
+    face.add(mesh(sph(0.45), fur, 0, 0, 0));
     const snout = mesh(sph(0.24, 10, 8), furLight, 0, -0.1, -0.36);
     snout.scale.set(1.1, 0.85, 1.1);
-    head.add(snout);
-    head.add(mesh(sph(0.08, 8, 6), mat(0x111111), 0, -0.02, -0.6)); // nose
+    face.add(snout);
+    face.add(mesh(sph(0.08, 8, 6), mat(0x111111), 0, -0.02, -0.6)); // nose
     const mouth = mesh(sph(0.1, 8, 6), mat(0x5a1414), 0, -0.24, -0.5);
     mouth.scale.set(1.2, 0.8, 0.5);
-    head.add(mouth);
+    face.add(mouth);
+    face.add(mesh(box2(0.1, 0.05, 0.04), mat(0xffffff), 0, -0.19, -0.54)); // two front teeth
     for (const sx of [-1, 1]) {
-      head.add(mesh(sph(0.15, 8, 6), furDark, sx * 0.3, 0.36, 0.04)); // ears
-      head.add(mesh(sph(0.075, 6, 5), mat(0xffffff), sx * 0.17, 0.12, -0.37)); // big round eyes
-      head.add(mesh(sph(0.04, 6, 5), mat(0x111111), sx * 0.17, 0.12, -0.44));
+      face.add(mesh(sph(0.15, 8, 6), furDark, sx * 0.3, 0.36, 0.04)); // ears
+      face.add(ell(sph(0.5, 6, 5), furLight, sx * 0.31, 0.35, -0.06, 0.15, 0.16, 0.08)); // inner ears
+      face.add(mesh(sph(0.075, 6, 5), mat(0xffffff), sx * 0.17, 0.12, -0.37)); // big round eyes
+      face.add(mesh(sph(0.04, 6, 5), mat(0x111111), sx * 0.17, 0.12, -0.44));
+      face.add(mesh(sph(0.014, 4, 3), mat(0xffffff), sx * 0.17 + 0.015, 0.135, -0.478)); // eye shine
+      // surprised brows, raised high
+      face.add(ell(sph(0.5, 6, 4), furDark, sx * 0.18, 0.27, -0.36, 0.17, 0.05, 0.08, 0, 0, -sx * 0.3));
     }
+    compactModel(face);
+    head.add(face);
     rider.add(head);
     this.riderHead = head;
     // arms (front legs): out to the sides for balance
@@ -179,6 +232,11 @@ export class BearView {
       arm.position.set(sx * 0.5, 0.8, -0.05);
       arm.add(mesh(cyl(0.17, 0.14, 0.62), fur, 0, -0.31, 0));
       arm.add(mesh(sph(0.17, 8, 6), furDark, 0, -0.64, 0)); // paw
+      const claws = mesh(clawGeo(), mat(0xefe6cf), 0, -0.68, 0, 0, 0);
+      claws.rotation.x = 1.2; // pointing down past the paw
+      claws.scale.setScalar(0.6);
+      claws.userData.noShadow = true;
+      arm.add(claws);
       rider.add(arm);
       this.riderArms.push(arm);
     }
@@ -192,6 +250,10 @@ export class BearView {
       const paw = mesh(sph(0.19, 8, 6), furDark, 0, -0.7, -0.08);
       paw.scale.set(1, 0.7, 1.3);
       leg.add(paw);
+      const claws = mesh(clawGeo(), mat(0xefe6cf), 0, 0.02, 0.04);
+      claws.scale.set(0.65, 0.9, 0.55);
+      claws.userData.noShadow = true;
+      paw.add(claws);
       leg.userData = { limb, paw };
       rider.add(leg);
       this.riderLegs.push(leg);
@@ -366,8 +428,15 @@ export class BearView {
     }
 
     const v = this.vehicles[this.mode];
+    const mo = this.motion;
+    mo.t = this.t;
     if (v) {
       this._updateRider(bear, v, dt, speed, z, y, pitch, scale);
+      mo.run = this.pedalPhase;
+      mo.lean = this.root.rotation.z;
+      mo.vy = 0;
+      mo.squash = this.rider.scale.y - 1;
+      this.kit?.animate(mo, dt);
       return;
     }
     if (this.mode === 'swim') y = y * 0.3 - 0.95 + Math.sin(this.t * 3) * 0.08;
@@ -413,6 +482,11 @@ export class BearView {
     this.head.position.z = -1.55 - 0.1 * this.roar;
     this.mouth.visible = open > 0.05;
     this.mouth.scale.y = Math.max(0.01, open * 0.55);
+    mo.run = g;
+    mo.lean = this.root.rotation.z;
+    mo.vy = Math.cos(g + 0.6) * 0.3;
+    mo.squash = -stretch;
+    this.kit?.animate(mo, dt);
   }
 
   /** Riding bear: pedals furiously, wobbles for balance, flails its arms, topples over when it gives up. */
