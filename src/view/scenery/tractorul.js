@@ -252,7 +252,7 @@ export class TractorulScenery extends Scenery {
     const B = this.backdrop;
     // Postăvarul (higher, behind) and Tâmpa with the BRAȘOV sign
     B.add(mountainRange({ z: -290, n: 7, h: [80, 110], rad: [60, 90], seed: 44, color: 0x56786a, cap: null, haze: HAZE, hazeK: 0.55, spread: 520 }));
-    B.add(buildTampa({ x: -6, z: -235, haze: HAZE, hazeK: 0.4, scale: 1.4, tall: 1.22, letters: 0.9 }));
+    B.add(buildTampa({ x: -6, z: -235, haze: HAZE, hazeK: 0.32, scale: 1.4, tall: 1.22, letters: 0.56 }));
     const f = factory();
     f.position.set(62, 0, -175);
     B.add(f);

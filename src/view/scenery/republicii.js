@@ -405,7 +405,7 @@ export class RepubliciiScenery extends Scenery {
     const B = this.backdrop;
     B.add(mountainRange({ z: -260, n: 8, h: [60, 90], rad: [55, 80], seed: 33, color: 0x6d8fa6, cap: null, haze: HAZE, hazeK: 0.55 }));
     // Tâmpa straight ahead at the end of the street, with the BRAȘOV sign
-    B.add(buildTampa({ x: 2, z: -215, haze: HAZE, hazeK: 0.36, scale: 1.25, tall: 1.5, letters: 0.85 }));
+    B.add(buildTampa({ x: -6, z: -215, haze: HAZE, hazeK: 0.28, scale: 1.25, tall: 1.5, letters: 0.74 }));
     const church = blackChurch();
     church.position.set(-30, 0, -185);
     church.rotation.y = 0.25;
