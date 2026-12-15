@@ -13,6 +13,7 @@ import { setupPwa, isIosBrowser } from './pwa.js';
 import { Account } from './cloud/account.js';
 import { AccountUI } from './ui/accountScreen.js';
 import { FIREBASE_CONFIG, LOGIN_PROVIDERS } from './cloud/config.js';
+import './ui/theme.css'; // v3.4 UI theme (after style.css, so it wins on equal selectors)
 
 const canvas = document.getElementById('game-canvas');
 

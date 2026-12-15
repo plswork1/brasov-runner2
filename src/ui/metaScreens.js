@@ -111,6 +111,7 @@ export class MetaScreens {
       sidePassName: $('side-pass-name'),
       sidePassSub: $('side-pass-sub'),
       sidePassFill: $('side-pass-fill'),
+      sidePassTier: $('side-pass-tier'),
       sideMissions: $('side-missions'),
     };
     this.open = null; // 'missions' | 'pass' | 'wardrobe' | null
@@ -238,13 +239,14 @@ export class MetaScreens {
     this.el.sidePassName.textContent = info.name;
     this.el.sidePassSub.textContent = `Treapta ${info.tier} din ${CFG.pass.tiers} · ${this.daysText(info.daysLeft)}`;
     this.el.sidePassFill.style.width = pct(info.done ? 1 : info.into / info.need);
+    this.el.sidePassTier.textContent = String(info.tier);
     const list = this.el.sideMissions;
     list.replaceChildren();
     for (const e of this.meta.missions.daily.list) {
       const goal = Missions.goalOf('daily', e);
       const done = e.progress >= goal;
       list.appendChild(
-        h('li', { class: done ? 'done' : '' }, [h('span', { text: Missions.describe('daily', e) }), h('b', { text: e.claimed ? '✓' : done ? 'gata!' : `${Math.min(e.progress, goal)}/${goal}` })]),
+        h('li', { class: done ? 'done' : '', attrs: { style: `--p:${pct(Math.min(e.progress, goal) / goal)}` } }, [h('span', { text: Missions.describe('daily', e) }), h('b', { text: e.claimed ? '✓' : done ? 'gata!' : `${Math.min(e.progress, goal)}/${goal}` })]),
       );
     }
   }
