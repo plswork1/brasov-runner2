@@ -53,6 +53,14 @@ function cellLabel(r) {
   return `${r.coins} bănuți`;
 }
 
+/** Icon of a pass reward: a stack of coins, crowns, or the item's own glyph (CSS draws the rest). */
+function rewardIcon(r) {
+  if (r.coins) return h('span', { class: `cell-ico coin${r.coins >= 250 ? ' pile' : ''}` }, [h('i'), h('i'), h('i')]);
+  if (r.crowns) return h('span', { class: `cell-ico crown${r.crowns >= 10 ? ' pile' : ''}`, text: '👑' });
+  const it = findItem(r.item.kind, r.item.id);
+  return h('span', { class: `cell-ico item ${r.item.kind}`, text: it?.glyph || KIND_ICON[r.item.kind] });
+}
+
 /** What was really given (list from Meta) as one line for a toast. */
 export function grantedText(list) {
   const sum = { coins: 0, crowns: 0, xp: 0 };
@@ -100,6 +108,8 @@ export class MetaScreens {
       passNote: $('pass-note'),
       passList: $('pass-list'),
       passFeatured: $('pass-featured'),
+      passNext: $('pass-next'),
+      passPremiumOn: $('pass-premium-on'),
       wardTabs: $('wardrobe-tabs'),
       wardRides: $('wardrobe-rides'),
       wardList: $('wardrobe-list'),
@@ -164,9 +174,10 @@ export class MetaScreens {
     if (name === 'missions') this.renderMissions();
     else if (name === 'pass') {
       this.renderPass();
-      // bring the first reward that can be claimed (or the current tier) into view
-      const target = this.el.passList.querySelector('.cell.can') ?? this.el.passList.querySelector('.pass-row.current');
-      target?.scrollIntoView({ block: 'center' });
+      // open on the current tier (the progress marker), centred in the road
+      const list = this.el.passList;
+      const target = list.querySelector('.pass-row.current') ?? list.querySelector('.pass-row:last-child');
+      if (target) list.scrollTop = Math.max(0, target.offsetTop - (list.clientHeight - target.offsetHeight) / 2);
       // opening animation: rows slide in from the current tier outwards, the XP bar fills up
       const screen = this.el.pass;
       screen.classList.remove('intro');
@@ -317,25 +328,40 @@ export class MetaScreens {
     const info = this.meta.passInfo();
     const pass = this.meta.pass;
     const e = this.el;
-    e.passSeason.textContent = info.name;
+    const tiers = CFG.pass.tiers;
+    // "Sezonul 2: Mărțișor pe Republicii" -> small kicker + big season name
+    const cut = info.name.indexOf(': ');
+    e.passSeason.replaceChildren(
+      h('span', { class: 'pass-kicker', text: cut > 0 ? info.name.slice(0, cut) : 'Sezon' }),
+      h('span', { class: 'pass-name', text: cut > 0 ? info.name.slice(cut + 2) : info.name }),
+    );
+    // plain information, no countdown
     e.passDays.textContent = info.daysLeft === 1 ? 'Ultima zi a sezonului' : `Mai sunt ${info.daysLeft} zile`;
-    e.passTier.textContent = `Treapta ${info.tier} din ${CFG.pass.tiers}`;
-    e.passXp.textContent = info.done ? 'Pass terminat!' : `${info.into} / ${info.need} XP până la treapta următoare`;
+    e.passTier.textContent = String(info.tier);
+    e.passNext.textContent = String(Math.min(tiers, info.tier + 1));
+    e.passNext.parentElement.classList.toggle('done', info.done);
+    e.passXp.textContent = info.done ? 'Pass terminat!' : `${info.into} / ${info.need} XP`;
     e.passFill.style.width = pct(info.done ? 1 : info.into / info.need);
-    const canBuy = canAfford(this.meta.wallet, { crowns: CFG.pass.premiumCost });
+    const cost = CFG.pass.premiumCost;
+    const canBuy = canAfford(this.meta.wallet, { crowns: cost });
     e.passPremium.hidden = info.premium;
-    e.passPremium.textContent = `Deblochează pista premium · ${CFG.pass.premiumCost} 👑`;
+    e.passPremiumOn.hidden = !info.premium;
     e.passPremium.disabled = !canBuy;
+    e.passPremium.replaceChildren(
+      h('span', { class: 'pp-ico', text: '👑' }),
+      h('span', { class: 'pp-text' }, [h('b', { text: 'Premium' }), h('span', { text: 'Deblochează' })]),
+      h('span', { class: 'pp-price', text: `${cost} 👑` }),
+    );
     e.passClaimAll.disabled = info.claimable === 0;
     e.passClaimAll.textContent = info.claimable ? `Revendică tot (${info.claimable})` : 'Revendică tot';
     e.passNote.textContent = info.premium
       ? 'Pista premium este deblocată în acest sezon.'
       : canBuy
         ? 'Pista premium se cumpără doar cu Coroane câștigate în joc. Nu există plăți cu bani reali.'
-        : `Îți mai trebuie ${CFG.pass.premiumCost - this.meta.wallet.crowns} 👑. Coroanele vin din misiuni, din pass și, rar, din curse. Nu există plăți cu bani reali.`;
+        : `Îți mai trebuie ${cost - this.meta.wallet.crowns} 👑 (din misiuni, din pass și, rar, din curse). Nu există plăți cu bani reali.`;
     const reached = info.tier;
 
-    // The two big rewards of the season (the only skins of the pass), always in view at the top.
+    // The two big rewards of the season (the only skins of the pass), always in view at the bottom.
     const feat = Pass.featuredRewards();
     e.passFeatured.replaceChildren();
     for (const track of Pass.TRACKS) {
@@ -347,7 +373,7 @@ export class MetaScreens {
       const state = claimed ? 'Al tău ✓' : can ? 'Gata de revendicat!' : locked ? `🔒 Premium · treapta ${f.tier}` : `Treapta ${f.tier} · mai ai ${Math.max(0, f.tier - reached)}`;
       e.passFeatured.appendChild(
         onTap(
-          h('button', { class: `feat ${track}${claimed ? ' claimed' : ''}${can ? ' can' : ''}`, attrs: { type: 'button', 'data-feat': track } }, [
+          h('button', { class: `feat ${track}${claimed ? ' claimed' : ''}${can ? ' can' : ''}${locked ? ' locked' : ''}`, attrs: { type: 'button', 'data-feat': track } }, [
             h('span', { class: 'feat-ico', text: KIND_ICON[f.item.kind] }),
             h('span', { class: 'feat-body' }, [
               h('span', { class: 'feat-track', text: track === 'free' ? 'Gratuit' : 'Premium' }),
@@ -360,30 +386,49 @@ export class MetaScreens {
       );
     }
 
+    // The road: one row per tier, free card | gold diamond on the path | premium card.
+    // `x` is the progress along the path in tiers (tier n sits at x = n); each row lights the part
+    // of the path it covers ([n - 0.5, n + 0.5]) and the row that holds x carries the marker.
     const list = e.passList;
+    const keep = list.scrollTop; // a claim re-renders the road: stay where the player is looking
     list.replaceChildren();
-    const focus = Math.min(CFG.pass.tiers, reached + 1); // the row the list opens on
+    const x = info.done ? tiers : Math.max(0.5, reached + info.into / info.need);
+    const focus = Math.min(tiers, reached + 1); // the row the list opens on
     for (const row of Pass.rewardTable()) {
-      const cells = Pass.TRACKS.map((track) => {
-        const claimed = pass.claimed[track].includes(row.tier);
-        const can = Pass.canClaim(pass, row.tier, track);
-        const lockedPremium = track === 'premium' && !pass.premium;
-        const r = row[track];
-        const big = !!r.item && (r.item.kind === 'boy' || r.item.kind === 'bear');
-        const cls = `cell ${track}${claimed ? ' claimed' : ''}${can ? ' can' : ''}${lockedPremium ? ' locked' : ''}${big ? ' big' : ''}`;
-        const icon = h('span', { class: `cell-ico${r.coins ? ' coin' : ''}`, text: r.coins ? '' : r.crowns ? '👑' : findItem(r.item.kind, r.item.id)?.glyph || KIND_ICON[r.item.kind] });
-        const label = h('span', { class: 'cell-reward', text: cellLabel(r) });
-        const attrs = { 'data-tier': row.tier, 'data-track': track };
-        if (can) {
-          return onTap(h('button', { class: cls, attrs: { type: 'button', ...attrs } }, [icon, label, h('span', { class: 'cell-state', text: 'Revendică' })]), (ev) => this.claimPassCell(row.tier, track, ev));
-        }
-        const state = claimed ? '✓' : lockedPremium ? '🔒' : '';
-        return h('div', { class: cls, attrs }, [icon, label, h('span', { class: 'cell-state', text: state })]);
-      });
-      const li = h('li', { class: `pass-row${row.tier <= reached ? ' reached' : ''}${row.tier === focus ? ' current' : ''}`, attrs: { 'data-tier': row.tier } }, [h('span', { class: 'tier-num', text: row.tier }), ...cells]);
-      li.style.setProperty('--i', String(Math.min(12, Math.abs(row.tier - focus)))); // stagger of the opening animation
+      const cells = Pass.TRACKS.map((track) => this.passCell(row, track, pass));
+      const t = row.tier;
+      const node = h('span', { class: 'tier-node' }, [h('b', { class: 'tier-num', text: t })]);
+      const li = h('li', { class: `pass-row${t <= reached ? ' reached' : ''}${t === focus ? ' current' : ''}${t === tiers ? ' last' : ''}`, attrs: { 'data-tier': t } }, [cells[0], node, cells[1]]);
+      li.style.setProperty('--i', String(Math.min(12, Math.abs(t - focus)))); // stagger of the opening animation
+      li.style.setProperty('--lit', String(Math.min(1, Math.max(0, x - (t - 0.5)))));
+      if (!info.done && x >= t - 0.5 && x < t + 0.5) {
+        const marker = h('span', { class: 'pass-marker', attrs: { 'aria-hidden': 'true' } }, [h('span', { text: '🏃' })]);
+        marker.style.top = `${Math.min(100, (x - t + 0.5) * 100)}%`;
+        li.appendChild(marker);
+      }
       list.appendChild(li);
     }
+    if (keep) list.scrollTop = keep;
+  }
+
+  /** One reward card of the road (a button when it can be claimed). */
+  passCell(row, track, pass) {
+    const claimed = pass.claimed[track].includes(row.tier);
+    const can = Pass.canClaim(pass, row.tier, track);
+    const lockedPremium = track === 'premium' && !pass.premium;
+    const r = row[track];
+    const big = !!r.item && (r.item.kind === 'boy' || r.item.kind === 'bear');
+    const cls = `cell ${track}${claimed ? ' claimed' : ''}${can ? ' can' : ''}${lockedPremium ? ' locked' : ''}${big ? ' big' : ''}`;
+    const kids = [rewardIcon(r)];
+    if (r.item) kids.push(h('span', { class: 'cell-kind', text: big ? 'Skin' : KIND_NAMES[r.item.kind] ?? '' }));
+    kids.push(h('span', { class: 'cell-reward', text: cellLabel(r) }));
+    const attrs = { 'data-tier': row.tier, 'data-track': track };
+    if (can) {
+      kids.push(h('span', { class: 'cell-state', text: 'Revendică' }));
+      return onTap(h('button', { class: cls, attrs: { type: 'button', ...attrs } }, kids), (ev) => this.claimPassCell(row.tier, track, ev));
+    }
+    kids.push(h('span', { class: 'cell-state', text: claimed ? '✓' : lockedPremium ? '🔒' : '' }));
+    return h('div', { class: cls, attrs }, kids);
   }
 
   /** Claim one tier, with a little celebration where the finger is. */

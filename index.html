@@ -188,8 +188,8 @@
       </section>
 
       <!-- Battle pass -->
-      <section id="screen-pass" class="screen sub" hidden>
-        <div class="panel wide">
+      <section id="screen-pass" class="screen sub pass-screen" hidden>
+        <div class="panel wide pass-panel">
           <header class="sub-head">
             <button class="back-btn" type="button" data-back>‹ Înapoi</button>
             <h2 class="panel-title">Pass-ul Tâmpa</h2>
@@ -199,18 +199,27 @@
             </div>
           </header>
           <div class="pass-top">
-            <div class="pass-featured" id="pass-featured"></div>
-            <div class="pass-line"><b id="pass-season"></b><span id="pass-days"></span></div>
-            <div class="pass-line"><span id="pass-tier"></span><span id="pass-xp"></span></div>
-            <div class="xp-bar big"><span id="pass-fill"></span></div>
-            <div class="pass-actions">
-              <button id="btn-pass-premium" class="btn small gold" type="button"></button>
-              <button id="btn-pass-claim-all" class="btn small primary" type="button">Revendică tot</button>
+            <div class="pass-banner">
+              <h3 class="pass-season" id="pass-season"></h3>
+              <div class="pass-meta">
+                <button id="btn-pass-premium" class="pass-premium-btn" type="button"></button>
+                <span class="pass-premium-on" id="pass-premium-on" hidden>Premium activ ✓</span>
+                <span class="pass-days" id="pass-days"></span>
+              </div>
             </div>
-            <p class="sub-note" id="pass-note"></p>
+            <div class="pass-xp-row">
+              <span class="pass-gem now" aria-label="Treapta curentă"><b id="pass-tier">0</b></span>
+              <div class="pass-xp-bar"><span id="pass-fill"></span><b id="pass-xp"></b></div>
+              <span class="pass-gem next" aria-label="Treapta următoare"><b id="pass-next">1</b></span>
+            </div>
+            <p class="pass-note" id="pass-note"></p>
           </div>
-          <div class="pass-head"><span>Treaptă</span><span>Gratuit</span><span>Premium</span></div>
+          <div class="pass-cols" aria-hidden="true"><span>Gratuit</span><span>Premium</span></div>
           <ol id="pass-list" class="pass-list"></ol>
+          <div class="pass-foot">
+            <div class="pass-featured" id="pass-featured"></div>
+            <button id="btn-pass-claim-all" class="btn primary pass-claim-all" type="button">Revendică tot</button>
+          </div>
         </div>
       </section>
 
