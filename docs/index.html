@@ -15,8 +15,8 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <title>Brașov Runner</title>
-    <script type="module" crossorigin src="./assets/index-NdN9XQG5.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-kbxBYy2F.css">
+    <script type="module" crossorigin src="./assets/index-B6lG3pwn.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C8opM0nx.css">
   <link rel="manifest" href="./manifest.webmanifest"></head>
   <body>
     <div id="app">
@@ -67,35 +67,50 @@
       <section id="screen-start" class="screen menu" hidden>
         <div class="menu-grid">
           <div class="panel menu-main">
-            <button id="btn-account" class="account-chip" type="button" hidden>
-              <span class="account-ico">👤</span><span id="account-chip-text">Invitat</span>
-            </button>
-            <div class="wallet" aria-label="Portofel">
-              <span class="chip"><span class="coin-dot"></span><b data-wallet="coins">0</b></span>
-              <span class="chip crown"><span class="crown-dot">👑</span><b data-wallet="crowns">0</b></span>
+            <div class="menu-top">
+              <button id="btn-account" class="account-chip" type="button" hidden>
+                <span class="account-ico">👤</span><span id="account-chip-text">Invitat</span>
+              </button>
+              <div class="wallet" aria-label="Portofel">
+                <span class="chip"><span class="coin-dot"></span><b data-wallet="coins">0</b></span>
+                <span class="chip crown"><span class="crown-dot">👑</span><b data-wallet="crowns">0</b></span>
+              </div>
             </div>
-            <svg class="logo-mark" viewBox="0 0 64 40" aria-hidden="true" focusable="false">
-              <path d="M2 38 22 8l9 13 7-9 24 26z" fill="#2a6fb5" />
-              <path d="M22 8l-8 12 5-3 3 4 4-3 2 3z" fill="#fff" />
-              <path d="M38 12l-7 9 4-2 3 3 3-3 2 2z" fill="#dff1ff" />
-              <circle cx="50" cy="9" r="4" fill="#ffcf3f" />
-            </svg>
-            <h1 class="title">BRAȘOV<br />RUNNER</h1>
+            <div class="logo">
+              <svg class="logo-mark" viewBox="0 0 150 70" aria-hidden="true" focusable="false">
+                <defs>
+                  <linearGradient id="lg-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe682" /><stop offset="1" stop-color="#f5b400" /></linearGradient>
+                  <linearGradient id="lg-m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f8fe0" /><stop offset="1" stop-color="#1c4f96" /></linearGradient>
+                  <linearGradient id="lg-m2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb0f5" /><stop offset="1" stop-color="#2a6fb5" /></linearGradient>
+                </defs>
+                <circle cx="112" cy="16" r="10" fill="url(#lg-sky)" stroke="#a86f00" stroke-width="2" />
+                <path d="M4 68 44 14l18 22 12-14 30 46z" fill="url(#lg-m1)" stroke="#0b3f7a" stroke-width="3" stroke-linejoin="round" />
+                <path d="M44 14 33 29l6-3 5 6 6-5 5 4z" fill="#fff" />
+                <path d="M74 22 66 32l5-2 3 4 4-3 3 3z" fill="#dff1ff" />
+                <path d="M60 68 98 26l48 42z" fill="url(#lg-m2)" stroke="#0b3f7a" stroke-width="3" stroke-linejoin="round" />
+                <path d="M98 26 86 39l7-3 5 6 6-5 6 4z" fill="#fff" />
+                <g fill="#fff" stroke="#0b3f7a" stroke-width="0.8">
+                  <rect x="86" y="45" width="4" height="5" /><rect x="91" y="45" width="4" height="5" /><rect x="96" y="45" width="4" height="5" />
+                  <rect x="101" y="45" width="4" height="5" /><rect x="106" y="45" width="4" height="5" /><rect x="111" y="45" width="4" height="5" />
+                </g>
+              </svg>
+              <h1 class="title"><span class="t1">BRAȘOV</span><span class="t2">RUNNER</span></h1>
+            </div>
             <p class="subtitle">Fugi de urs prin Brașov!</p>
-            <button id="btn-play" class="btn primary" type="button">JOACĂ</button>
+            <button id="btn-play" class="btn primary" type="button"><span class="play-ico" aria-hidden="true"></span>JOACĂ</button>
             <div class="level-pick-wrap">
               <span class="level-pick-label">Pornește din</span>
               <div id="level-pick" class="level-pick" role="radiogroup" aria-label="Nivelul de start"></div>
             </div>
             <nav class="menu-nav" aria-label="Meniu">
               <button id="btn-missions" class="nav-btn" type="button">
-                <span class="nav-ico">🎯</span><span>Misiuni</span><i class="badge" id="badge-missions" hidden></i>
+                <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="15" cy="17" r="12" fill="#fff"/><circle cx="15" cy="17" r="8.5" fill="#e0283f"/><circle cx="15" cy="17" r="5" fill="#fff"/><circle cx="15" cy="17" r="2.2" fill="#e0283f"/><path d="M15 17 27 5" stroke="#0a2a55" stroke-width="2.4" stroke-linecap="round"/><path d="M24 4h4v4l-3 1-2-2z" fill="#0a2a55"/></svg></span><span>Misiuni</span><i class="badge" id="badge-missions" hidden></i>
               </button>
               <button id="btn-pass" class="nav-btn" type="button">
-                <span class="nav-ico">🏔️</span><span>Pass</span><i class="badge" id="badge-pass" hidden></i>
+                <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M2 28 13 10l5 7 4-5 8 16z" fill="#2a6fb5" stroke="#0a2a55" stroke-width="1.6" stroke-linejoin="round"/><path d="M13 10l-4 6 3-1 2 2 2-2z" fill="#fff"/><path d="M13 10V2" stroke="#0a2a55" stroke-width="1.8" stroke-linecap="round"/><path d="M13 2.5h9l-2.5 3 2.5 3h-9z" fill="#e0283f" stroke="#0a2a55" stroke-width="1.2" stroke-linejoin="round"/></svg></span><span>Pass</span><i class="badge" id="badge-pass" hidden></i>
               </button>
               <button id="btn-wardrobe" class="nav-btn" type="button">
-                <span class="nav-ico">🧥</span><span>Garderobă</span>
+                <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M11 4h10l8 6-3 6-3-2v15H9V14l-3 2-3-6z" fill="#ff8fe0" stroke="#0a2a55" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 4c1 3 3 4 5 4s4-1 5-4" fill="none" stroke="#0a2a55" stroke-width="1.6"/><path d="M16 8v21" stroke="#0a2a55" stroke-width="1.4"/><circle cx="18.5" cy="14" r="1.1" fill="#0a2a55"/><circle cx="18.5" cy="19" r="1.1" fill="#0a2a55"/></svg></span><span>Garderobă</span>
               </button>
             </nav>
             <div class="controls">
@@ -119,6 +134,8 @@
           </div>
           <div class="panel menu-side">
             <button id="side-pass" class="side-card" type="button" aria-label="Deschide pass-ul">
+              <span class="side-tier" aria-hidden="true"><b id="side-pass-tier">0</b></span>
+              <span class="side-kicker">Pass-ul Tâmpa</span>
               <span class="side-title" id="side-pass-name">Pass-ul Tâmpa</span>
               <span class="side-sub" id="side-pass-sub"></span>
               <span class="xp-bar"><span id="side-pass-fill"></span></span>
@@ -173,8 +190,8 @@
       </section>
 
       <!-- Battle pass -->
-      <section id="screen-pass" class="screen sub" hidden>
-        <div class="panel wide">
+      <section id="screen-pass" class="screen sub pass-screen" hidden>
+        <div class="panel wide pass-panel">
           <header class="sub-head">
             <button class="back-btn" type="button" data-back>‹ Înapoi</button>
             <h2 class="panel-title">Pass-ul Tâmpa</h2>
@@ -184,18 +201,27 @@
             </div>
           </header>
           <div class="pass-top">
-            <div class="pass-featured" id="pass-featured"></div>
-            <div class="pass-line"><b id="pass-season"></b><span id="pass-days"></span></div>
-            <div class="pass-line"><span id="pass-tier"></span><span id="pass-xp"></span></div>
-            <div class="xp-bar big"><span id="pass-fill"></span></div>
-            <div class="pass-actions">
-              <button id="btn-pass-premium" class="btn small gold" type="button"></button>
-              <button id="btn-pass-claim-all" class="btn small primary" type="button">Revendică tot</button>
+            <div class="pass-banner">
+              <h3 class="pass-season" id="pass-season"></h3>
+              <div class="pass-meta">
+                <button id="btn-pass-premium" class="pass-premium-btn" type="button"></button>
+                <span class="pass-premium-on" id="pass-premium-on" hidden>Premium activ ✓</span>
+                <span class="pass-days" id="pass-days"></span>
+              </div>
             </div>
-            <p class="sub-note" id="pass-note"></p>
+            <div class="pass-xp-row">
+              <span class="pass-gem now" aria-label="Treapta curentă"><b id="pass-tier">0</b></span>
+              <div class="pass-xp-bar"><span id="pass-fill"></span><b id="pass-xp"></b></div>
+              <span class="pass-gem next" aria-label="Treapta următoare"><b id="pass-next">1</b></span>
+            </div>
+            <p class="pass-note" id="pass-note"></p>
           </div>
-          <div class="pass-head"><span>Treaptă</span><span>Gratuit</span><span>Premium</span></div>
+          <div class="pass-cols" aria-hidden="true"><span>Gratuit</span><span>Premium</span></div>
           <ol id="pass-list" class="pass-list"></ol>
+          <div class="pass-foot">
+            <div class="pass-featured" id="pass-featured"></div>
+            <button id="btn-pass-claim-all" class="btn primary pass-claim-all" type="button">Revendică tot</button>
+          </div>
         </div>
       </section>
 
@@ -213,10 +239,15 @@
           <div class="tabs" id="wardrobe-tabs" role="tablist"></div>
           <div class="chip-row" id="wardrobe-rides"></div>
           <div id="wardrobe-list" class="card-list"></div>
-          <div class="wardrobe-info">
-            <b id="wardrobe-name"></b>
-            <span id="wardrobe-desc"></span>
-            <button id="btn-wardrobe-action" class="btn small primary" type="button"></button>
+          <div class="wardrobe-info" id="wardrobe-info">
+            <div class="ward-tags">
+              <span class="ward-kind" id="wardrobe-kind"></span>
+              <span class="ward-rarity" id="wardrobe-rarity"></span>
+              <span class="ward-source" id="wardrobe-source"></span>
+            </div>
+            <b id="wardrobe-name" class="ward-name"></b>
+            <span id="wardrobe-desc" class="ward-desc"></span>
+            <button id="btn-wardrobe-action" class="btn ward-action" type="button"></button>
           </div>
         </div>
       </section>
