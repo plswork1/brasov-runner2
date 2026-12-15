@@ -31,6 +31,8 @@ import { POWER_COLORS } from './powerupViews.js';
  *   'escape'                        the bear gave up
  *   'revive'
  *   'level'     {id}                the player came out of the portal into level `id`
+ *   'skin'      {x, big, bear}      wardrobe: the model changed skin (light rings at the feet + sparkles;
+ *                                   called by Game.previewPop directly, not through Game.emit)
  *
  * Implementation: two FxLayer objects (2 draw calls in all): an additive one for glows, rings, stars,
  * streaks and ambient light specks, and a normal-blended one for falling leaves. Slots are recycled in
@@ -222,6 +224,23 @@ export class GameFx {
         for (let k = 0; k < 10 * qf; k++) {
           const a = this.A.emit(EV_LO, EV_HI, STAR, BILLBOARD, x + (rnd() - 0.5) * 1.2, 0.3, 0.2 + (rnd() - 0.5) * 0.6, 0, 3 + rnd() * 3, 0, 0.26, 0.26, 0.05, 0.05, 0.7 + rnd() * 0.3, k & 1 ? c : 0xffffff, 1, -1, 0, 0, 0, 0.02);
           void a;
+        }
+        break;
+      }
+
+      case 'skin': {
+        // wardrobe skin change: a gold + white ring opening at the feet, a soft glow and a few
+        // sparkles rising around the model (bigger when the item was just equipped)
+        const s = d?.bear ? 1.5 : 1;
+        const big = !!d?.big;
+        this._ring(x, 0.06, 0, true, 0.3 * s, (big ? 2.6 : 2.0) * s, 0.5, 0xffd75e, 0.9);
+        this._ring(x, 0.06, 0, true, 0.2 * s, (big ? 1.9 : 1.4) * s, 0.4, 0xffffff, 0.7);
+        this._glow(x, 0.9 * s, 0.4, 0.6 * s, 1.6 * s, 0.35, 0x9fe4ff, big ? 0.55 : 0.4);
+        const n = Math.ceil((big ? 14 : 9) * Math.max(0.4, qf));
+        for (let k = 0; k < n; k++) {
+          const a = (k / n) * 6.2832 + rnd() * 0.4;
+          const r = (0.55 + rnd() * 0.35) * s;
+          this.A.emit(EV_LO, EV_HI, STAR, BILLBOARD, x + Math.cos(a) * r, 0.15 + rnd() * 0.6 * s, 0.4 + Math.sin(a) * r * 0.6, 0, (1.8 + rnd() * 1.6) * s, 0, 0.22, 0.22, 0.04, 0.04, 0.5 + rnd() * 0.25, k % 3 ? 0xfff2a8 : 0x9ff0ff, 1, -1.5, 0, 0, 0, 0.02);
         }
         break;
       }

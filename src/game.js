@@ -27,6 +27,10 @@ const DEATH_TIME = 1.5; // seconds of "bear catches you" animation before the ga
 const IDLE_SPEED = 7; // background scrolling speed on the menu
 const WARP_IN = 0.45; // seconds of white-out before the portal
 const WARP_OUT = 1.0; // ...and fade back after it
+// Wardrobe skin-change "pop" (presentation only): a quick turn with squash & stretch, a light ring at
+// the feet and a small camera push-in. Switched off under prefers-reduced-motion.
+const POP = { dur: 0.5, squash: 0.17, dolly: 0.06, camRate: 6.5, fov: 40 };
+const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * Game orchestrator: owns the 3D scene, the run state and the main loop.
@@ -120,6 +124,9 @@ export class Game {
     this.stats = emptyRunStats();
     this.runOpen = false; // a run whose results were not handed to `meta` yet
     this.preview = null; // wardrobe preview: {kind: 'boy' | 'bear', yaw}
+    this.pop = { t: -1, kind: 'boy', big: false }; // wardrobe skin-change animation (t < 0: none)
+    this.popEv = { x: 0, y: 0, big: false, bear: false }; // (reused fx event data, no allocation)
+    this.pvCam = { on: false, fov: 40, pos: new THREE.Vector3(), look: new THREE.Vector3(), tp: new THREE.Vector3(), tl: new THREE.Vector3(), dir: new THREE.Vector3() };
     this.timeScale = 1;
     this.trailId = 'none';
     this.emoji = '';
@@ -222,8 +229,10 @@ export class Game {
   setPreview(p) {
     if (this.state !== 'menu') return;
     const B = BIOMES[this.biome];
+    if (!p || p.kind !== this.preview?.kind) this._endPop();
     if (!p) {
       this.preview = null;
+      this.pvCam.on = false;
       this.playerView.setRide(B.ride, !!B.winter);
       this.bearView.setMode(B.bear ?? (B.water ? 'swim' : 'run'));
       this.bearView.reset();
@@ -236,6 +245,34 @@ export class Game {
     this.playerView.setRide(ride, p.ride ? ride === 'snowboard' : !!B.winter);
     this.bearView.setMode(p.mode ?? B.bear ?? (B.water ? 'swim' : 'run'));
     if (kind !== 'bear') this.bearView.reset();
+  }
+
+  /**
+   * Wardrobe: play the skin-change animation on the model of `kind` ('boy' | 'bear' | 'trail' |
+   * 'emoji': the last two show it on the boy). `big` = the item was just equipped (stronger ring).
+   */
+  previewPop(kind, big = false) {
+    if (!this.preview || this.state !== 'menu') return;
+    if (reducedMotion()) return;
+    const bear = this.preview.kind === 'bear';
+    this._endPop();
+    this.pop.t = 0;
+    this.pop.kind = bear ? 'bear' : 'boy';
+    this.pop.big = big;
+    this.pop.dir = kind === 'trail' || kind === 'emoji' ? -1 : 1;
+    const e = this.popEv;
+    e.x = bear ? 0 : this.player.x;
+    e.y = 0;
+    e.big = big;
+    e.bear = bear;
+    this.fx.on('skin', e);
+  }
+
+  /** Stop the pop and put the models back to their normal size. */
+  _endPop() {
+    this.pop.t = -1;
+    this.playerView.root.scale.set(1, 1, 1);
+    this.bearView.root.scale.set(1, 1, 1);
   }
 
   /** Dragging on the canvas turns the model of the wardrobe preview. */
@@ -1073,37 +1110,63 @@ export class Game {
   }
 
   /** Wardrobe camera: close to the model, which sits in the part of the screen the panel leaves free. */
-  updatePreviewCamera() {
+  updatePreviewCamera(dt) {
     const aspect = this.camera.aspect;
     const bear = this.preview.kind === 'bear';
     // Size of what must fit (the model turns, so its width is its longest side): height H, width W.
     const H = bear ? 3.3 : 2.4;
-    const W = bear ? 4.4 : 2.7;
-    const fov = THREE.MathUtils.degToRad(this.baseFov);
-    const tan = Math.tan(fov / 2);
+    const W = bear ? 5.4 : 2.7;
+    // A narrower lens than the run camera: a "showcase" look, no wide-angle distortion of the board
+    const tan = Math.tan(THREE.MathUtils.degToRad(POP.fov) / 2);
+    const c = this.pvCam;
+    // skin-change pop: the camera pushes in a little and comes back
+    const pt = this.pop.t >= 0 ? Math.min(1, this.pop.t / POP.dur) : 1;
+    const push = 1 - POP.dolly * (this.pop.big ? 1.4 : 1) * Math.sin(pt * Math.PI);
     if (aspect < 1.25) {
-      // phones / narrow windows: the panel is a sheet at the bottom, the model fills the upper half.
-      // The distance comes from the field of view, so it fits at every aspect ratio (found with a
-      // square window: a fixed distance cut the head off).
-      const dist = Math.max(H / (0.4 * 2 * tan), W / (0.92 * 2 * tan * aspect));
-      const camY = H * 0.42;
-      this.camera.position.set(0, camY, dist);
-      this.camera.lookAt(0, camY - dist * Math.tan(fov * 0.235), 0);
+      // phones / narrow windows: the panel is a sheet at the bottom; the model fills the upper part,
+      // its middle at ~26% of the height. The distance comes from the field of view, so it fits at
+      // every aspect ratio.
+      const dist = Math.max(H / (0.38 * 2 * tan), W / (0.9 * 2 * tan * aspect));
+      c.tp.set(0, H * 0.72, dist);
+      c.tl.set(0, H * 0.5 - dist * tan * 0.48, 0);
     } else {
-      // wide screens: the panel is on the right, the model stands left of the middle
-      const dist = Math.max(H / (0.58 * 2 * tan), W / (0.42 * 2 * tan * aspect));
-      const shift = tan * aspect * dist * 0.4;
-      this.camera.position.set(shift, H * 0.62, dist);
-      this.camera.lookAt(shift, H * 0.44, 0);
+      // wide screens: the panel is on the right, the model stands in the middle of the left half
+      const dist = Math.max(H / (0.6 * 2 * tan), W / (0.42 * 2 * tan * aspect));
+      const shift = tan * aspect * dist * 0.48;
+      c.tp.set(shift, H * 0.72, dist);
+      c.tl.set(shift, H * 0.5 - dist * tan * 0.06, 0);
     }
-    if (Math.abs(this.baseFov - this.camera.fov) > 0.05) {
-      this.camera.fov = this.baseFov;
+    const reduced = reducedMotion();
+    if (!c.on) {
+      // first frame of the wardrobe: start from where the run camera is and ease in
+      c.on = true;
+      c.pos.copy(this.camera.position);
+      this.camera.getWorldDirection(c.dir);
+      c.look.copy(c.pos).addScaledVector(c.dir, c.pos.distanceTo(c.tp));
+      c.fov = this.camera.fov;
+    }
+    if (reduced) {
+      c.pos.copy(c.tp);
+      c.look.copy(c.tl);
+      c.fov = POP.fov;
+    } else if (dt > 0) {
+      const k = 1 - Math.exp(-POP.camRate * Math.min(dt, 0.1));
+      c.pos.lerp(c.tp, k);
+      c.look.lerp(c.tl, k);
+      c.fov += (POP.fov - c.fov) * k;
+    }
+    // (the push-in is applied after the easing, so it stays a quick pulse)
+    c.dir.subVectors(c.pos, c.look);
+    this.camera.position.copy(c.look).addScaledVector(c.dir, push);
+    this.camera.lookAt(c.look);
+    if (Math.abs(c.fov - this.camera.fov) > 0.02) {
+      this.camera.fov = c.fov;
       this.camera.updateProjectionMatrix();
     }
   }
 
   updateCamera(dt) {
-    if (this.preview && this.state === 'menu') return this.updatePreviewCamera();
+    if (this.preview && this.state === 'menu') return this.updatePreviewCamera(dt);
     this.rig.update(dt, {
       player: this.player,
       speed: this.speed * this.timeScale,
@@ -1129,6 +1192,22 @@ export class Game {
     const viewSpeed = this.speed * this.timeScale;
     const preview = this.state === 'menu' ? this.preview : null;
     if (preview && dt > 0) preview.yaw += dt * 0.5; // slow turntable
+    // skin-change pop: one quick extra turn (eased out, ends on a whole turn so nothing snaps) and a
+    // squash -> stretch -> settle of the whole model about its feet (volume kept: x/z = 1/sqrt(y))
+    let popSpin = 0;
+    let popY = 1;
+    const pop = this.pop;
+    if (preview && pop.t >= 0) {
+      pop.t += dt;
+      const t = Math.min(1, pop.t / POP.dur);
+      popSpin = (1 - (1 - t) ** 3) * Math.PI * 2 * pop.dir;
+      popY = 1 - POP.squash * (pop.big ? 1.25 : 1) * Math.sin(t * Math.PI * 2.5) * (1 - t);
+      if (t >= 1) {
+        this._endPop();
+        popSpin = 0;
+        popY = 1;
+      }
+    }
 
     this.syncEntities(dt);
     this.world.update(this.distance, viewSpeed, dt, this.camera, this.player.x);
@@ -1143,7 +1222,7 @@ export class Game {
       speedK: speedK(viewSpeed),
       events: this.frameEvents, // v3: 'jump', 'land', 'lane', 'coin', 'hit' ... since the last frame
       state: this.state,
-      previewYaw: preview ? preview.yaw : undefined,
+      previewYaw: preview ? preview.yaw + (pop.kind === 'boy' ? popSpin : 0) : undefined,
       power: {
         magnet: this.powers.active('magnet'),
         board: this.powers.active('board'),
@@ -1167,9 +1246,13 @@ export class Game {
       // wardrobe: the bear stands where the boy usually is and turns slowly
       this.playerView.root.visible = false;
       this.playerView.shadow.visible = false;
-      this.bearView.showcase(0, 0, preview.yaw, dt, IDLE_SPEED * 2);
+      this.bearView.showcase(0, 0, preview.yaw + (pop.kind === 'bear' ? popSpin : 0), dt, IDLE_SPEED * 2);
     } else {
       this.bearView.update(this.bear, this.player.x, dt, this.speed);
+    }
+    if (pop.t >= 0) {
+      const xz = 1 / Math.sqrt(popY);
+      (pop.kind === 'bear' ? this.bearView : this.playerView).root.scale.set(xz, popY, xz);
     }
 
     // Snow spray behind the board / water spray and wake behind the pedal boat
